@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
-import { BarChart3, Users, Search, Gift, Package, Store, Trash2 } from "lucide-react";
+import { BarChart3, Users, Search, Gift, Package, Store, Trash2, Clock3 } from "lucide-react";
 import { CustomersTableProps, CustomerUserItem } from "@/types";
 import { Table, ColumnDefinition } from "@/components/ui/Table";
 import { Input } from "@/components/ui/Input";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { getShopTemplate } from "@/data/shopTemplates";
-import { SHOP_PLANS } from "@/data/shopPlans";
+import { PLAN_LAUNCH_AT, SHOP_PLANS } from "@/data/shopPlans";
 import { formatAzDate, isExpiringSoon, isOverLimit } from "@/lib/shopPlan";
 import { hasShop } from "@/components/admin/CustomerEtirafsModal";
 
@@ -60,6 +60,15 @@ const TABLE_COLUMNS: ColumnDefinition[] = [
   { header: "Bax", className: "text-right" },
 ];
 
+const PLAN_LAUNCH_LABEL = PLAN_LAUNCH_AT
+  ? `${formatAzDate(PLAN_LAUNCH_AT)}, saat ${new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Baku",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(PLAN_LAUNCH_AT))}-dək`
+  : null;
+
 export const CustomersTable: React.FC<CustomersTableProps> = ({
   customers,
   searchQuery,
@@ -92,6 +101,16 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
 
   return (
     <div className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden flex flex-col">
+      {PLAN_LAUNCH_LABEL && (
+        <div role="note" className="flex items-start gap-3 border-b border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          <Clock3 size={18} className="mt-0.5 shrink-0" />
+          <p>
+            <strong>Admin xatırlatması:</strong> Mövcud müştərilərin mağazaları Bakı vaxtı ilə{" "}
+            <strong>{PLAN_LAUNCH_LABEL}</strong> hazırkı vəziyyətdə qalacaq. Məhsullar silinmir; limitdən artıq olanlar
+            güzəşt müddəti bitəndən sonra ictimai mağazada gizlənə bilər.
+          </p>
+        </div>
+      )}
       <div className="p-5 sm:p-6 border-b border-gray-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-extrabold text-gray-900 text-base">Qeydiyyatdan Keçmiş Müştərilər</h3>

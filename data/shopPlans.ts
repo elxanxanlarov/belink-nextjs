@@ -1,5 +1,5 @@
 // Mağaza paketlərinin vahid mənbəyi: limit, qiymət və müddətlər yalnız burada dəyişdirilir.
-
+// s
 export type PlanId = "free" | "standard" | "pro";
 export type PaidPlanId = Exclude<PlanId, "free">;
 export type PlanMonths = 1 | 3 | 6 | 12;
