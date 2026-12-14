@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { getAdminSession } from "@/lib/adminSession";
 import { prisma } from "@/lib/prisma";
 import { logActivity } from "@/lib/activity";
 import { PLAN_USER_SELECT, resolvePlan } from "@/lib/shopPlan";
-import { activatePaidPlan } from "@/lib/planActivation";
-import { isPaidPlanId, isPlanMonths, planPrice } from "@/data/shopPlans";
+import { activateEarlyGift, activatePaidPlan } from "@/lib/planActivation";
+import { NOTIFY_USER_SELECT, notifyGiftClaimed } from "@/lib/planNotifications";
+import { EARLY_GIFT, isPaidPlanId, isPlanMonths, planPrice } from "@/data/shopPlans";
 
 const OBJECT_ID = /^[a-f0-9]{24}$/i;
 const MAX_AMOUNT = 10_000;
@@ -64,7 +65,7 @@ export async function DELETE(req: NextRequest, { params }: RouteProps) {
   }
 }
 
-/** action: activate (paket + ödəniş qeydi), setExpiry (tarix düzəlişi), deactivate, lifetime. */
+/** action: gift (2 aylıq Standart hədiyyə), activate (paket + ödəniş qeydi), setExpiry (tarix düzəlişi), deactivate, lifetime. */
 export async function PATCH(req: NextRequest, { params }: RouteProps) {
   try {
     const session = await getAdminSession();
@@ -87,6 +88,18 @@ export async function PATCH(req: NextRequest, { params }: RouteProps) {
     const discount = user.promoDiscountPercent ?? 0;
 
     switch (body.action) {
+      case "gift": {
+        if (user.isPremium) return bad("Bu mağazada müddətsiz premium var, hədiyyəyə ehtiyac yoxdur.", 409);
+        if (user.plan === "pro" && user.planExpiresAt && user.planExpiresAt > new Date()) {
+          return bad("Bu mağazada aktiv Pro paket var. Hədiyyə onu Standarta endirərdi.", 409);
+        }
+        const period = await activateEarlyGift(id, { staffEmail: session.email, repeat: body.repeat === true });
+        if (!period) return bad("Bu müştəri hədiyyəni artıq alıb. Pəncərəni yenidən açıb baxın.", 409);
+
+        const notifyUser = await prisma.user.findUniqueOrThrow({ where: { id }, select: NOTIFY_USER_SELECT });
+        after(() => notifyGiftClaimed(notifyUser, { months: EARLY_GIFT.months, endsAt: period.endsAt }));
+        break;
+      }
       case "activate": {
         const { plan, months } = body;
         if (!isPaidPlanId(plan) || !isPlanMonths(months)) return bad("Paket və ya müddət yanlışdır.");
@@ -115,8 +128,8 @@ export async function PATCH(req: NextRequest, { params }: RouteProps) {
 
     await logActivity("plan_change", id, {
       action: body.action,
-      plan: body.action === "activate" ? body.plan : undefined,
-      months: body.action === "activate" ? body.months : undefined,
+      plan: body.action === "activate" ? body.plan : body.action === "gift" ? EARLY_GIFT.plan : undefined,
+      months: body.action === "activate" ? body.months : body.action === "gift" ? EARLY_GIFT.months : undefined,
       amount: body.action === "activate" ? (body.amount === undefined ? planPrice(body.plan, body.months, discount) : Number(body.amount)) : undefined,
       staff: session.email,
     });

@@ -69,3 +69,33 @@ export async function sendTelegram(message: TelegramMessage, options: { force?: 
     return false;
   }
 }
+
+interface TelegramDocument {
+  fileName: string;
+  data: Buffer;
+  contentType: string;
+  /** HTML formatında mətn (ən çox 1024 simvol). */
+  caption?: string;
+}
+
+/**
+ * Fayl göndərir (səssiz bildirişlə). Xəta atmır, alınmasa false qaytarır.
+ * Bildirişlər söndürülsə də işləyir: backup onlardan asılı deyil.
+ */
+export async function sendTelegramDocument(doc: TelegramDocument): Promise<boolean> {
+  if (!isTelegramConfigured()) return false;
+  const form = new FormData();
+  form.set("chat_id", process.env.TELEGRAM_CHAT_ID!);
+  form.set("parse_mode", "HTML");
+  form.set("disable_notification", "true");
+  if (doc.caption) form.set("caption", doc.caption.slice(0, CAPTION_LIMIT));
+  form.set("document", new Blob([new Uint8Array(doc.data)], { type: doc.contentType }), doc.fileName);
+  try {
+    const res = await fetch(`${API}/bot${process.env.TELEGRAM_BOT_TOKEN}/sendDocument`, { method: "POST", body: form });
+    if (!res.ok) console.error("Telegram sendDocument failed:", res.status, await res.text().catch(() => ""));
+    return res.ok;
+  } catch (error) {
+    console.error("Telegram error:", error);
+    return false;
+  }
+}

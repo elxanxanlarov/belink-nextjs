@@ -88,6 +88,7 @@ function describe(item: ActivityItem): string {
       if (m.action === "setExpiry") return `paketin bitmə tarixi dəyişdirildi${who}`;
       if (m.action === "trial") return "Standart paketin 14 günlük ödənişsiz sınağını başlatdı";
       if (m.action === "promo") return `promo kod yazdı: ${m.code ?? ""}`;
+      if (m.action === "gift" && m.staff) return `Standart paket hədiyyə verildi: ${m.months ?? 2} ay ödənişsiz${who}`;
       if (m.action === "gift") return `ilk müştəri hədiyyəsini aktiv etdi: Standart, ${m.months ?? 2} ay ödənişsiz`;
       if (m.action === "reject") return `ödəniş çeki rədd edildi${who}`;
       return `paket dəyişdi${who}`;

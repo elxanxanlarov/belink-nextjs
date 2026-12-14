@@ -46,7 +46,7 @@ const swalClasses = {
 /** Telegram bildirişlərinin vəziyyəti və əl ilə göndərmə düymələri. */
 function TelegramBar() {
   const [state, setState] = useState<{ configured: boolean; enabled: boolean } | null>(null);
-  const [busy, setBusy] = useState<"test" | "reminders" | null>(null);
+  const [busy, setBusy] = useState<"test" | "reminders" | "backup" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,7 +61,7 @@ function TelegramBar() {
     };
   }, []);
 
-  const run = async (action: "test" | "reminders") => {
+  const run = async (action: "test" | "reminders" | "backup") => {
     setBusy(action);
     try {
       const res = await fetch("/api/admin/notifications", {
@@ -74,9 +74,11 @@ function TelegramBar() {
       showToast(
         action === "test"
           ? "Test mesajı Telegram-a göndərildi"
-          : data.total
-            ? `${data.sent}/${data.total} xatırlatma göndərildi`
-            : "Bu gün xatırlatma yoxdur",
+          : action === "backup"
+            ? "Backup Telegram-a göndərildi"
+            : data.total
+              ? `${data.sent}/${data.total} xatırlatma göndərildi`
+              : "Bu gün xatırlatma yoxdur",
         "success"
       );
     } catch (error) {
@@ -97,17 +99,24 @@ function TelegramBar() {
         {!state.configured
           ? "qoşulmayıb. TELEGRAM_BOT_TOKEN və TELEGRAM_CHAT_ID-ni .env-ə əlavə edin."
           : state.enabled
-            ? "aktivdir. Yeni çek, sınaq, təsdiq/rədd və hər gün 10:00-da paket xatırlatmaları gəlir."
+            ? "aktivdir. Yeni çek, sınaq, təsdiq/rədd və hər gün 10:00-da paket xatırlatmaları gəlir. Hər gecə 03:00-da bazanın zip backup-ı göndərilir."
             : "söndürülüb (TELEGRAM_NOTIFICATIONS=off)."}
       </p>
       {state.configured && (
-        <div className="flex gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <button
             onClick={() => run("test")}
             disabled={busy !== null}
             className="min-h-10 px-4 rounded-full bg-white border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             {busy === "test" && <Loader2 size={13} className="animate-spin" />} Test
+          </button>
+          <button
+            onClick={() => run("backup")}
+            disabled={busy !== null}
+            className="min-h-10 px-4 rounded-full bg-white border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+          >
+            {busy === "backup" && <Loader2 size={13} className="animate-spin" />} Backup göndər
           </button>
           {state.enabled && (
             <button

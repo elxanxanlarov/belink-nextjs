@@ -42,13 +42,17 @@ export const FREE_TRIAL_DAYS = 14;
 /**
  * İlk müştərilərə hədiyyə: `registeredBefore` tarixindən əvvəl qeydiyyatdan keçənlər belink.az/hediyye linkində
  * Standart paketi `months` ay ödənişsiz aktiv edə bilər (bir dəfə). `claimUntil` — son aktivləşdirmə tarixi (`null`: limitsiz).
+ * Admin eyni hədiyyəni paneldən istənilən müştəriyə verə bilər, bu tarixlər ona aid deyil.
  */
 export const EARLY_GIFT = {
   plan: "standard" as const,
   months: 2,
-  registeredBefore: "2026-12-07T00:00:00+04:00",
+  registeredBefore: "2026-12-15T00:00:00+04:00",
   claimUntil: null as string | null,
 };
+
+/** Hədiyyənin ödəniş qeydində `staffEmail` bununla başlayır. */
+export const GIFT_STAFF = "hədiyyə";
 
 /** Paketlər işə düşməmişdən əvvəlki son gün göstərilən qeyd; başqa vaxt `null`. */
 export function planLaunchNote(now: Date = new Date()): string | null {

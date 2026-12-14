@@ -6,6 +6,12 @@
       "timezone": "Asia/Baku",
       "path": "/api/cron/plan-reminders",
       "requestMethod": "GET"
+    },
+    "backup": {
+      "schedule": "0 3 * * *",
+      "timezone": "Asia/Baku",
+      "path": "/api/cron/backup",
+      "requestMethod": "GET"
     }
   }
 }

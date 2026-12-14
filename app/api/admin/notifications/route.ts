@@ -3,6 +3,7 @@ import { getAdminSession } from "@/lib/adminSession";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { escapeHtml, isTelegramConfigured, notificationsEnabled, sendTelegram } from "@/lib/telegram";
 import { sendDailyReminders } from "@/lib/planNotifications";
+import { sendBackup } from "@/lib/backup";
 
 export const maxDuration = 60;
 
@@ -14,7 +15,7 @@ export async function GET() {
   return NextResponse.json({ configured: isTelegramConfigured(), enabled: notificationsEnabled() });
 }
 
-/** action: test (yoxlama mesajı) | reminders (bu günün xatırlatmalarını indi göndər). */
+/** action: test (yoxlama mesajı) | reminders (bu günün xatırlatmalarını indi göndər) | backup (bazanın zip nüsxəsi). */
 export async function POST(req: NextRequest) {
   const session = await getAdminSession();
   if (!session) return bad("İcazə verilmədi.", 401);
@@ -35,6 +36,16 @@ export async function POST(req: NextRequest) {
     if (!notificationsEnabled()) return bad("Bildirişlər söndürülüb (TELEGRAM_NOTIFICATIONS=off).", 409);
     const result = await sendDailyReminders();
     return NextResponse.json({ success: true, ...result });
+  }
+
+  if (body?.action === "backup") {
+    try {
+      await sendBackup();
+      return NextResponse.json({ success: true });
+    } catch (error) {
+      console.error("Backup failed:", error);
+      return bad("Backup göndərilmədi.", 502);
+    }
   }
 
   return bad("Yanlış əməliyyat.");

@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Loader2, X } from "lucide-react";
+import { Gift, Loader2, X } from "lucide-react";
+import Swal from "sweetalert2";
 import {
+  EARLY_GIFT,
+  GIFT_STAFF,
   PAID_PLANS,
   PLAN_MONTHS,
   PLAN_MONTH_LABELS,
@@ -13,7 +16,7 @@ import {
   type PlanId,
   type PlanMonths,
 } from "@/data/shopPlans";
-import { BAKU_OFFSET_MS, formatAzDate, nextPlanPeriod, type ResolvedPlan } from "@/lib/shopPlan";
+import { BAKU_OFFSET_MS, addMonths, formatAzDate, nextPlanPeriod, type ResolvedPlan } from "@/lib/shopPlan";
 import { describePromo, promoLabel } from "@/lib/promo";
 import { showToast } from "@/lib/swal";
 import type { CustomerUserItem, PlanPaymentItem } from "@/types";
@@ -105,6 +108,27 @@ export const CustomerPlanModal: React.FC<CustomerPlanModalProps> = ({ customer, 
     }
   };
 
+  // Pro paketi hədiyyə Standarta endirərdi, müddətsiz premiuma isə lazım deyil.
+  const canGift = !isLifetime && !(plan.status === "active" && plan.plan === "pro");
+  const lastGift = payments?.find((p) => p.staffEmail?.startsWith(GIFT_STAFF)) ?? null;
+  const giftEndsAt = addMonths(
+    plan.status === "active" && plan.plan === EARLY_GIFT.plan && plan.expiresAt ? new Date(plan.expiresAt) : new Date(),
+    EARLY_GIFT.months
+  );
+
+  const giveGift = async () => {
+    const { isConfirmed } = await Swal.fire({
+      title: lastGift ? "Yenidən hədiyyə verilsin?" : `${EARLY_GIFT.months} ay hədiyyə verilsin?`,
+      text: `${lastGift ? `Bu müştəri ${formatAzDate(lastGift.createdAt)} tarixində hədiyyə alıb. ` : ""}Standart paket ${formatAzDate(giftEndsAt)} tarixinədək ödənişsiz aktiv olacaq.`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "Bəli, aktiv et",
+      cancelButtonText: "Ləğv et",
+      confirmButtonColor: "#1a7a4a",
+    });
+    if (isConfirmed) await send({ action: "gift", repeat: lastGift !== null }, "Hədiyyə aktiv edildi");
+  };
+
   const locked = busy || (isLifetime && !confirmLifetime);
   const period = nextPlanPeriod({ plan: hasPaid ? plan.plan : null, planExpiresAt: plan.expiresAt }, planId, months);
 
@@ -145,6 +169,26 @@ export const CustomerPlanModal: React.FC<CustomerPlanModalProps> = ({ customer, 
               Bu mağaza müddətsiz və limitsiz premiumdur. Dəyişsəniz müddətsiz hüququ itəcək. <strong>Təsdiq edirəm.</strong>
             </span>
           </label>
+        )}
+
+        {canGift && (
+          <div className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-extrabold text-gray-900">{EARLY_GIFT.months} ay Standart hədiyyə</p>
+              <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">
+                {lastGift
+                  ? `${formatAzDate(lastGift.createdAt)} tarixində verilib.`
+                  : `Ödənişsiz, ${formatAzDate(giftEndsAt)} tarixinədək aktiv olacaq.`}
+              </p>
+            </div>
+            <button
+              onClick={giveGift}
+              disabled={busy || payments === null}
+              className="min-h-11 px-5 rounded-full bg-[#1a7a4a] hover:bg-[#156040] text-white text-sm font-bold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+            >
+              <Gift size={16} /> {lastGift ? "Yenidən ver" : "Hədiyyə ver"}
+            </button>
+          </div>
         )}
 
         <div className="flex flex-col gap-3">
