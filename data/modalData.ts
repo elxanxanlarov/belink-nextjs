@@ -31,7 +31,11 @@ export const termsModalData: PolicyModalData = {
       text: "Belink satıcı və alıcı arasındakı maliyyə əməliyyatlarına və çatdırılma prosesinə birbaşa müdaxilə etmir, sadəcə elektron kataloq və əlaqələndirmə platforması kimi çıxış edir.",
     },
     {
-      heading: "5. Qaydaların Yenilənməsi",
+      heading: "5. Paketlər və Limitlər",
+      text: "Ödənişsiz istifadə 30 məhsul və 5 kateqoriya ilə məhdudlaşa bilər. Ödənişli paketlər müddətlidir; müddət bitdikdən sonra 5 gün möhlət verilir, sonra limitdən artıq məhsullar mağazada gizlədilir, lakin silinmir və paket yeniləndikdə geri qayıdır. Özəl dizayn bütün Pro paketlərə daxildir və müştəri lazımi materialları göndərdikdən sonra 24 saat ərzində hazırlanır.",
+    },
+    {
+      heading: "6. Qaydaların Yenilənməsi",
       text: "Belink bu qayda və şərtləri istənilən vaxt yeniləmək hüququnu özündə saxlayır. Yenilənmiş şərtlər saytda dərc edildiyi andan qüvvəyə minir.",
     },
   ],
@@ -58,7 +62,11 @@ export const privacyModalData: PolicyModalData = {
       text: "Məlumatlarınız sənaye standartı şifrələmə protokolları ilə qorunur. Biz məlumatlarınızın təhlükəsizliyini təmin etmək üçün ən müasir texnologiyalardan istifadə edirik.",
     },
     {
-      heading: "5. Əlaqə",
+      heading: "5. Mağaza statistikası",
+      text: "Mağaza səhifələrində baxış, sifariş düyməsi klikləri və gəliş mənbəyi (məsələn, Instagram) ümumi say kimi qeyd olunur. IP ünvanı, ad və ya digər şəxsi məlumat statistikada saxlanmır. Təkrar gəlişi fərqləndirmək üçün brauzerinizin yaddaşına yalnız son gəliş günü və keçid mənbəyi yazılır.",
+    },
+    {
+      heading: "6. Əlaqə",
       text: "Məxfilik siyasəti ilə bağlı suallarınız üçün support@belink.az ünvanına müraciət edə bilərsiniz.",
     },
   ],

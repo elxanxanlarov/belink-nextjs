@@ -1,6 +1,18 @@
 export type StaffRole = "ADMIN" | "SUPERADMIN";
 
-export type AdminTabType = "customers" | "etiraf" | "homeShops" | "stats";
+import type { ResolvedPlan } from "@/lib/shopPlan";
+
+export type AdminTabType =
+  | "customers"
+  | "payments"
+  | "cards"
+  | "promo"
+  | "activity"
+  | "etiraf"
+  | "homeShops"
+  | "templates"
+  | "preview"
+  | "stats";
 
 export interface StaffUser {
   id: string;
@@ -26,10 +38,11 @@ export interface CustomerUserItem {
   shopName?: string | null;
   bio?: string | null;
   isFeatured: boolean;
-  isPremium: boolean;
+  plan: ResolvedPlan;
   shopTemplate?: string;
   featuredOrder: number | null;
   productCount: number;
+  categoryCount: number;
   etirafCount: number;
   createdAt: string;
 }
@@ -89,6 +102,8 @@ export interface AdminSidebarProps {
   onLogout: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  /** Menyu bəndinin yanında göstərilən say (məs. gözləyən ödənişlər). */
+  badges?: Partial<Record<AdminTabType, number>>;
 }
 
 export interface AdminHeaderProps {
@@ -106,8 +121,10 @@ export interface CustomersTableProps {
   customers: CustomerUserItem[];
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onTogglePremium: (id: string, isPremium: boolean) => void;
+  onManagePlan: (customer: CustomerUserItem) => void;
+  onShowStats: (customer: CustomerUserItem) => void;
   onShowEtirafs: (customer: CustomerUserItem) => void;
+  onDelete: (customer: CustomerUserItem) => void;
 }
 
 export interface FeaturedShopsManagerProps {

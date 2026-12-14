@@ -20,6 +20,7 @@ import ImagePreviewModal from "@/components/modals/ImagePreviewModal";
 import { showToast } from "@/lib/swal";
 import { useShopCart } from "@/lib/useShopCart";
 import { buildSingleOrderUrl, buildWhatsappUrl } from "@/lib/shopOrder";
+import { track, trackOrder, useTrackView } from "@/lib/track";
 import type { ShopCategory as CategoryItem, ShopProduct as ProductItem } from "@/types";
 import { cldImage } from "@/lib/cloudinaryUrl";
 import {
@@ -49,9 +50,11 @@ interface UserShopData {
   products: ProductItem[];
 }
 
-export default function PublicShopView({ user }: { user: UserShopData }) {
+/** trackId: statistikanın yazıldığı mağaza; önbaxışda boşdur. */
+export default function PublicShopView({ user, trackId }: { user: UserShopData; trackId?: string | null }) {
   const { cart, cartList, totalItemsCount, totalPrice, addToCart, updateQuantity, removeFromCart } =
-    useShopCart(user.username);
+    useShopCart(user.username, trackId);
+  useTrackView(trackId, "shop_view");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -102,6 +105,8 @@ export default function PublicShopView({ user }: { user: UserShopData }) {
   };
 
   const handleSingleOrder = (product: ProductItem) => {
+    track(trackId, "whatsapp_click", product.id);
+    trackOrder(trackId, "product", [{ productId: product.id, quantity: 1 }]);
     window.open(buildSingleOrderUrl(product, user.username, user.whatsappPhone), "_blank");
   };
 
@@ -117,6 +122,8 @@ export default function PublicShopView({ user }: { user: UserShopData }) {
 
     const message = `Salam! Sizin belink.az/${user.username} mağazanızdan sifariş vermək istəyirəm:\n\n🛒 Səbətdəki Məhsullar:\n${itemsText}\n\n💵 Cəmi Məbləğ: ${totalPrice.toFixed(2)} AZN\n\nZəhmət olmasa sifarişi təsdiqləyin.`;
 
+    track(trackId, "whatsapp_click");
+    trackOrder(trackId, "cart", cartList.map((item) => ({ productId: item.product.id, quantity: item.quantity })));
     window.open(buildWhatsappUrl(user.whatsappPhone, message), "_blank");
   };
 
@@ -207,6 +214,7 @@ export default function PublicShopView({ user }: { user: UserShopData }) {
                 <a
                   key={social.name}
                   href={social.url!}
+                  onClick={() => track(trackId, social.name === "WhatsApp" ? "whatsapp_click" : "social_click")}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold text-gray-700 bg-gray-50 transition-all ${social.color}`}

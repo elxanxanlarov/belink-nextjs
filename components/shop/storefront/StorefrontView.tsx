@@ -10,12 +10,22 @@ import BoutiqueLayout from "./BoutiqueLayout";
 import ShowcaseLayout from "./ShowcaseLayout";
 import CatalogLayout from "./CatalogLayout";
 import BentoLayout from "./BentoLayout";
+import ClassicPlusLayout from "./ClassicPlusLayout";
+import MenuLayout from "./MenuLayout";
+import MarketLayout from "./MarketLayout";
+import BioLayout from "./bio/BioLayout";
+import ProLayout from "./pro/ProLayout";
 
 const LAYOUTS: Record<Exclude<ShopLayout, "classic">, React.ComponentType<LayoutProps>> = {
   boutique: BoutiqueLayout,
   showcase: ShowcaseLayout,
   catalog: CatalogLayout,
   bento: BentoLayout,
+  classicPlus: ClassicPlusLayout,
+  menu: MenuLayout,
+  market: MarketLayout,
+  bio: BioLayout,
+  pro: ProLayout,
 };
 
 export interface StorefrontViewProps {
@@ -31,14 +41,19 @@ export default function StorefrontView({ user, template, paletteId, mode = "live
   const palette = getShopPalette(template, activePaletteId);
   // Nümunə mağazada məhsul səhifəsi şablon səhifəsinin altındadır və seçilmiş rəng ora da ötürülür.
   const demoProductHref = (product: ShopProduct) => `/templates/${template.id}/${product.id}?palette=${palette.id}`;
-  const sf = useStorefront(user, mode === "demo", mode === "demo" ? demoProductHref : undefined);
+  const sf = useStorefront(
+    user,
+    mode === "demo",
+    mode === "demo" ? demoProductHref : undefined,
+    mode === "live" ? user.id : null
+  );
 
   const Layout = LAYOUTS[template.layout as Exclude<ShopLayout, "classic">] ?? BoutiqueLayout;
 
   return (
     <div style={storefrontThemeStyle(template, palette)} className="min-h-screen flex flex-col bg-[var(--sf-bg)] text-[var(--sf-text)]">
       {mode !== "live" && (
-        <div className="bg-gray-900 text-white text-xs font-semibold px-4 py-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+        <div className="relative z-20 bg-gray-900 text-white text-xs font-semibold px-4 py-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           <span>
             {mode === "demo" ? "Nümunə mağaza" : "Önbaxış"}: “{template.name}” şablonu
           </span>
@@ -59,13 +74,13 @@ export default function StorefrontView({ user, template, paletteId, mode = "live
             ))}
           </div>
 
-          <Link href={mode === "demo" ? "/#sablonlar" : `/${user.username}`} className="underline underline-offset-2">
+          <Link href={mode === "demo" ? "/templates" : `/${user.username}`} className="underline underline-offset-2">
             {mode === "demo" ? "Bütün şablonlar" : "Cari görünüşə qayıt"}
           </Link>
         </div>
       )}
 
-      <Layout sf={sf} />
+      <Layout sf={sf} template={template} />
       <CartModal sf={sf} />
     </div>
   );

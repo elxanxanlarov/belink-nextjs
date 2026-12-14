@@ -3,166 +3,150 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 
+const DISMISS_KEY = "belink_browser_bar_dismissed";
+
+/** Tətbiq daxili brauzerləri (Instagram, Facebook, TikTok ...) tanıyır. */
+function detectInAppBrowser(ua: string): string | null {
+  if (/Instagram/i.test(ua)) return "Instagram";
+  if (/FBAN|FBAV|FB_IAB|FBIOS|Messenger/i.test(ua)) return "Facebook";
+  if (/TikTok|musical_ly|Bytedance/i.test(ua)) return "TikTok";
+  if (/Snapchat/i.test(ua)) return "Snapchat";
+  if (/Twitter/i.test(ua)) return "X";
+  if (/LinkedInApp/i.test(ua)) return "LinkedIn";
+  if (/Line\//i.test(ua)) return "Line";
+  if (/Telegram/i.test(ua)) return "Telegram";
+  return null;
+}
+
+function isIOS(ua: string): boolean {
+  return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+/**
+ * Səhifəni telefonun əsas brauzerində açmağa çalışır.
+ * Android: intent:// ilə sistem brauzeri (Chrome yoxdursa — seçim pəncərəsi).
+ * iOS: x-safari-https:// ilə Safari (iOS 17+). Alınmasa `false` qaytarır.
+ */
+function openExternally(): Promise<boolean> {
+  const url = window.location.href;
+  const ua = navigator.userAgent;
+
+  return new Promise((resolve) => {
+    let left = false;
+    const onHide = () => {
+      if (document.visibilityState === "hidden") left = true;
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", onHide);
+
+    if (/Android/i.test(ua)) {
+      const noScheme = url.replace(/^https?:\/\//, "");
+      const fallback = encodeURIComponent(url);
+      window.location.href =
+        `intent://${noScheme}#Intent;scheme=https;action=android.intent.action.VIEW;` +
+        `category=android.intent.category.BROWSABLE;S.browser_fallback_url=${fallback};end`;
+    } else if (isIOS(ua)) {
+      window.location.href = url.replace(/^https?:\/\//, "x-safari-https://");
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    window.setTimeout(() => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", onHide);
+      resolve(left);
+    }, 1500);
+  });
+}
+
+async function copyLink(): Promise<boolean> {
+  const url = window.location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = url;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
 export default function BrowserRedirect() {
-  const [showBanner, setShowBanner] = useState(false);
-  const [platform, setPlatform] = useState<string>("");
+  const [platform, setPlatform] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
-    const userAgent = navigator.userAgent || navigator.vendor || (window as any).opera;
-    const currentUrl = window.location.href;
-
-    // Instagram in-app browser detection
-    if (userAgent.includes("Instagram")) {
-      setPlatform("Instagram");
-      setShowBanner(true);
+    const found = detectInAppBrowser(navigator.userAgent || "");
+    if (!found) return;
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY)) return;
+    } catch {
+      /* sessionStorage bağlı ola bilər */
     }
-    // Facebook in-app browser detection
-    else if (userAgent.includes("FBAN") || userAgent.includes("FBAV")) {
-      setPlatform("Facebook");
-      setShowBanner(true);
-    }
-    // TikTok in-app browser detection
-    else if (userAgent.includes("TikTok") || userAgent.includes("BytedanceWebview")) {
-      setPlatform("TikTok");
-      setShowBanner(true);
-    }
-    // Snapchat in-app browser detection
-    else if (userAgent.includes("Snapchat")) {
-      setPlatform("Snapchat");
-      setShowBanner(true);
-    }
-    // Twitter/X in-app browser detection
-    else if (userAgent.includes("Twitter")) {
-      setPlatform("Twitter");
-      setShowBanner(true);
-    }
-    // LinkedIn in-app browser detection
-    else if (userAgent.includes("LinkedInApp")) {
-      setPlatform("LinkedIn");
-      setShowBanner(true);
-    }
+    setPlatform(found);
   }, []);
 
-  const handleOpenInBrowser = () => {
-    const currentUrl = window.location.href;
-    
-    // Try multiple methods to open in external browser
+  if (!platform) return null;
+
+  const dismiss = () => {
     try {
-      // Method 1: Open in new window (works on some platforms)
-      window.open(currentUrl, "_blank");
-      
-      // Method 2: Create and click a link (backup method)
-      setTimeout(() => {
-        const a = document.createElement("a");
-        a.href = currentUrl;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }, 100);
-    } catch (error) {
-      console.error("Error opening in browser:", error);
+      sessionStorage.setItem(DISMISS_KEY, "1");
+    } catch {
+      /* ignore */
     }
+    setPlatform(null);
   };
 
-  const copyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      alert("Link kopyalandı! Brauzerinizdə yapışdırın.");
-      setShowBanner(false);
-    } catch (error) {
-      // Fallback for older browsers
-      const textArea = document.createElement("textarea");
-      textArea.value = window.location.href;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-999999px";
-      document.body.appendChild(textArea);
-      textArea.focus();
-      textArea.select();
-      try {
-        document.execCommand("copy");
-        alert("Link kopyalandı! Brauzerinizdə yapışdırın.");
-        setShowBanner(false);
-      } catch (err) {
-        console.error("Failed to copy:", err);
-      }
-      document.body.removeChild(textArea);
-    }
+  const handleOpen = async () => {
+    setHint(null);
+    const opened = await openExternally();
+    if (opened) return;
+    // Brauzer açılmadı: linki kopyalayıb menyudan açmağı göstəririk.
+    const copied = await copyLink();
+    const menu = isIOS(navigator.userAgent) ? "Safari-də aç" : "Brauzerdə aç";
+    setHint(
+      copied
+        ? `Link kopyalandı. Yuxarıdakı ⋯ menyusundan «${menu}» seçin və ya brauzerə yapışdırın.`
+        : `Yuxarıdakı ⋯ menyusundan «${menu}» seçin.`,
+    );
   };
-
-  if (!showBanner) return null;
 
   return (
-    <>
-      {/* Fixed Banner at Top */}
-      <div className="fixed top-0 left-0 right-0 z-[200] bg-gradient-to-r from-[#1a7a4a] to-[#156040] text-white shadow-lg animate-in slide-in-from-top duration-300">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 flex-1 min-w-0">
-            <div className="shrink-0 w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-              <ExternalLink size={20} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-bold leading-tight">
-                {platform} tətbiqində tam funksionallıq olmaya bilər
-              </p>
-              <p className="text-xs opacity-90 leading-tight mt-0.5">
-                Daha yaxşı təcrübə üçün brauzerdə açın
-              </p>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={handleOpenInBrowser}
-              className="px-4 py-2 rounded-full bg-white text-[#1a7a4a] font-bold text-xs hover:bg-gray-100 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              Brauzerdə Aç
-            </button>
-            <button
-              onClick={() => setShowBanner(false)}
-              className="p-2 rounded-full hover:bg-white/20 transition-colors cursor-pointer"
-              aria-label="Bağla"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
+    <div className="w-full bg-[#1a7a4a] text-white text-xs relative z-[60]">
+      <div className="max-w-4xl mx-auto flex items-center gap-2 pl-3 pr-1 min-h-9 py-0.5">
+        <ExternalLink size={14} className="shrink-0 opacity-90" />
+        <p className={`flex-1 min-w-0 font-medium leading-snug ${hint ? "" : "truncate"}`}>
+          {hint ?? "Daha rahat baxmaq üçün brauzerdə açın"}
+        </p>
+        {!hint && (
+          <button
+            type="button"
+            onClick={handleOpen}
+            className="shrink-0 h-7 px-3 rounded-full bg-white text-[#1a7a4a] font-bold whitespace-nowrap cursor-pointer"
+          >
+            Brauzerdə aç
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={dismiss}
+          aria-label="Bağla"
+          className="shrink-0 w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/15 cursor-pointer"
+        >
+          <X size={16} />
+        </button>
       </div>
-
-      {/* Modal Alternative (shows if banner is dismissed and user scrolls) */}
-      <div className="fixed bottom-4 left-4 right-4 z-[200] max-w-md mx-auto animate-in fade-in slide-in-from-bottom duration-300 md:left-auto md:right-4 md:bottom-4">
-        <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 p-4 flex flex-col gap-3">
-          <div className="flex items-start gap-3">
-            <div className="shrink-0 w-10 h-10 rounded-full bg-emerald-50 text-[#1a7a4a] flex items-center justify-center">
-              <ExternalLink size={20} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <h4 className="font-bold text-gray-900 text-sm">
-                {platform}-da problem yaşayırsınız?
-              </h4>
-              <p className="text-xs text-gray-500 mt-1">
-                Səhifəni xarici brauzerdə açın
-              </p>
-            </div>
-          </div>
-          
-          <div className="flex gap-2">
-            <button
-              onClick={handleOpenInBrowser}
-              className="flex-1 px-4 py-2.5 rounded-full bg-[#1a7a4a] hover:bg-[#156040] text-white font-bold text-xs transition-colors cursor-pointer"
-            >
-              Brauzerdə Aç
-            </button>
-            <button
-              onClick={copyToClipboard}
-              className="px-4 py-2.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs transition-colors cursor-pointer"
-            >
-              Linki Kopyala
-            </button>
-          </div>
-        </div>
-      </div>
-    </>
+    </div>
   );
 }

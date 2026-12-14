@@ -213,3 +213,428 @@ input[type="number"] {
 .etiraf-lightbox-out {
   animation: etiraf-lightbox-out 0.22s ease-in both;
 }
+
+/* Etiraf — düzəltmə pəncərəsində şəkillər arası sürüşmə */
+@keyframes etiraf-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(40%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes etiraf-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-40%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.etiraf-slide-next {
+  animation: etiraf-slide-next 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.etiraf-slide-prev {
+  animation: etiraf-slide-prev 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Link-in-bio temaları (components/shop/storefront/bio) ── */
+.bio-backdrop {
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bio-backdrop, var(--sf-bg));
+}
+
+.bio-backdrop.is-fixed {
+  position: fixed;
+}
+
+/* Böyük blur filteri əvəzinə radial qradiyent: eyni yumşaq işıq, GPU-ya yük yoxdur. */
+.bio-orb {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--bio-glow) 0%, transparent 68%);
+  opacity: 0.4;
+  animation: bio-orb 16s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite alternate;
+}
+
+.bio-sticker {
+  position: absolute;
+  width: calc(var(--s) * var(--bio-scale, 1));
+  height: auto;
+  filter: drop-shadow(0 calc(14px * var(--bio-scale, 1)) calc(18px * var(--bio-scale, 1)) rgba(0, 0, 0, 0.22));
+  animation: bio-float var(--d, 7s) cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.bio-sticker.is-flutter {
+  animation-name: bio-flutter;
+  animation-duration: 3.4s;
+}
+
+/* Kiçik önbaxışlarda hər stikerə ayrıca kölgə filteri çox bahadır. */
+.bio-backdrop.is-mini .bio-sticker {
+  filter: none;
+}
+
+/* Dayanmış önbaxış/bölmə: animasiyalar donur, uçuşan hissəciklər gizlənir. */
+.bio-still .bio-backdrop *,
+.bio-still .bio-backdrop *::after,
+.bio-still .bio-motion,
+.bio-still .bio-ring {
+  animation-play-state: paused !important;
+}
+
+.bio-still .bio-p {
+  visibility: hidden;
+}
+
+.bio-p {
+  position: absolute;
+  top: 0;
+  left: var(--x);
+  animation-duration: var(--d);
+  animation-delay: var(--delay);
+  animation-iteration-count: infinite;
+  animation-timing-function: linear;
+}
+
+.bio-p-petal,
+.bio-p-leaf {
+  width: calc(var(--sz) * var(--bio-scale, 1));
+  height: calc(var(--sz) * 1.35 * var(--bio-scale, 1));
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.85), var(--bio-particle));
+  opacity: 0.9;
+  animation-name: bio-fall;
+}
+
+.bio-p-leaf {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bio-particle) 55%, #fff), var(--bio-particle));
+}
+
+.bio-p-heart {
+  font-size: calc(var(--sz) * var(--bio-scale, 1));
+  line-height: 1;
+  color: var(--bio-particle);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--bio-particle) 60%, transparent);
+  animation-name: bio-rise;
+}
+
+.bio-p-bubble {
+  width: calc(var(--sz) * var(--bio-scale, 1));
+  height: calc(var(--sz) * var(--bio-scale, 1));
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), color-mix(in srgb, var(--bio-particle) 30%, transparent) 70%);
+  animation-name: bio-rise;
+}
+
+.bio-p-star,
+.bio-p-pixel,
+.bio-p-sparkle {
+  top: var(--y);
+  animation-name: bio-twinkle;
+  animation-timing-function: cubic-bezier(0.45, 0.05, 0.55, 0.95);
+}
+
+.bio-p-star {
+  width: calc(var(--sz) * 0.35 * var(--bio-scale, 1) + 1px);
+  height: calc(var(--sz) * 0.35 * var(--bio-scale, 1) + 1px);
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 8px 1px var(--bio-particle);
+}
+
+.bio-p-sparkle {
+  font-size: calc(var(--sz) * var(--bio-scale, 1));
+  line-height: 1;
+  color: var(--bio-particle);
+  text-shadow: 0 0 10px var(--bio-particle);
+}
+
+.bio-p-pixel {
+  width: calc(var(--sz) * 0.5 * var(--bio-scale, 1));
+  height: calc(var(--sz) * 0.5 * var(--bio-scale, 1));
+  background: var(--bio-particle);
+  box-shadow: 0 0 10px var(--bio-particle);
+  animation-timing-function: steps(4);
+}
+
+.bio-p-streak {
+  top: var(--y);
+  left: 0;
+  width: calc(var(--sz) * 9 * var(--bio-scale, 1));
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, var(--bio-particle), transparent);
+  animation-name: bio-streak;
+}
+
+.bio-grid {
+  position: absolute;
+  left: -50%;
+  bottom: 0;
+  width: 200%;
+  height: 46%;
+  background-image:
+    linear-gradient(var(--bio-glow) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bio-glow) 1px, transparent 1px);
+  background-size: calc(44px * var(--bio-scale, 1)) calc(44px * var(--bio-scale, 1));
+  transform: perspective(320px) rotateX(62deg);
+  transform-origin: bottom;
+  opacity: 0.38;
+  mask-image: linear-gradient(to top, #000 25%, transparent);
+  animation: bio-grid 1.6s linear infinite;
+}
+
+.bio-veins {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background:
+    linear-gradient(115deg, transparent 38%, color-mix(in srgb, var(--bio-particle) 70%, transparent) 38.6%, transparent 39.6%),
+    linear-gradient(62deg, transparent 63%, color-mix(in srgb, var(--bio-particle) 55%, transparent) 63.4%, transparent 64.2%),
+    linear-gradient(150deg, transparent 18%, color-mix(in srgb, var(--bio-particle) 45%, transparent) 18.4%, transparent 19%),
+    linear-gradient(32deg, transparent 82%, color-mix(in srgb, var(--bio-particle) 50%, transparent) 82.3%, transparent 83%),
+    linear-gradient(98deg, transparent 72%, color-mix(in srgb, var(--bio-particle) 35%, transparent) 72.3%, transparent 72.8%);
+}
+
+.bio-veins::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.14) 50%, transparent 65%);
+  animation: bio-sweep 7s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.bio-moon {
+  position: absolute;
+  top: 4%;
+  right: 3%;
+  width: calc(150px * var(--bio-scale, 1));
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 34% 32%, #fffef6 0%, #ecebf7 42%, #bdbcd8 72%, #9c9bc0 100%);
+  box-shadow: 0 0 calc(80px * var(--bio-scale, 1)) calc(18px * var(--bio-scale, 1)) color-mix(in srgb, var(--bio-glow) 50%, transparent);
+  animation: bio-glow 6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.bio-ring {
+  background: conic-gradient(from 0deg, var(--sf-accent), var(--bio-glow), transparent 55%, var(--sf-accent));
+  animation: bio-spin 5s linear infinite;
+}
+
+.bio-in {
+  animation: bio-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+.bio-link {
+  position: relative;
+  overflow: hidden;
+}
+
+.bio-link::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.bio-link:hover::after {
+  animation: bio-sheen 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bio-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translate3d(0, calc(-16px * var(--bio-scale, 1)), 0) rotate(calc(var(--r, 0deg) + 7deg));
+  }
+}
+
+@keyframes bio-flutter {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--r, 0deg)) scaleX(1);
+  }
+  25% {
+    transform: translate3d(6px, -12px, 0) rotate(var(--r, 0deg)) scaleX(0.5);
+  }
+  50% {
+    transform: translate3d(14px, -4px, 0) rotate(var(--r, 0deg)) scaleX(1);
+  }
+  75% {
+    transform: translate3d(5px, -16px, 0) rotate(var(--r, 0deg)) scaleX(0.55);
+  }
+}
+
+@keyframes bio-fall {
+  from {
+    transform: translate3d(0, -8cqh, 0) rotate(0deg);
+  }
+  to {
+    transform: translate3d(var(--sway, 40px), 108cqh, 0) rotate(560deg);
+  }
+}
+
+@keyframes bio-rise {
+  0% {
+    transform: translate3d(0, 106cqh, 0) scale(0.6);
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translate3d(var(--sway, 30px), -8cqh, 0) scale(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes bio-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.55);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bio-streak {
+  0% {
+    transform: translate3d(-40cqw, 0, 0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(140cqw, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes bio-grid {
+  to {
+    background-position: 0 calc(44px * var(--bio-scale, 1));
+  }
+}
+
+@keyframes bio-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes bio-glow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes bio-orb {
+  to {
+    transform: translate3d(12%, 8%, 0) scale(1.15);
+  }
+}
+
+@keyframes bio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bio-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bio-sheen {
+  to {
+    transform: translateX(320%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bio-backdrop *,
+  .bio-backdrop *::after,
+  .bio-ring,
+  .bio-in,
+  .bio-motion {
+    animation: none !important;
+  }
+  .bio-p-petal,
+  .bio-p-leaf,
+  .bio-p-heart,
+  .bio-p-bubble,
+  .bio-p-streak {
+    display: none;
+  }
+}
+
+/* Şablon kartı: önbaxış hazırlanana qədər parıltılı skelet, sonra yumşaq görünmə. */
+.tpl-shimmer {
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: tpl-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes tpl-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes tpl-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tpl-shimmer {
+    animation: none;
+  }
+}

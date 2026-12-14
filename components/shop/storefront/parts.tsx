@@ -28,10 +28,13 @@ import {
 import type { CSSProperties } from "react";
 import type { ShopPalette, ShopProduct, ShopTemplate } from "@/types";
 import type { Storefront } from "./useStorefront";
+import { isLocalImage, useIsPreview } from "./previewContext";
 import { cldImage } from "@/lib/cloudinaryUrl";
 
 export interface LayoutProps {
   sf: Storefront;
+  /** Bio düzülüşü temanın dekorunu (template.bio) oxuyur. */
+  template?: ShopTemplate;
 }
 
 /** Şablonun rəng və forma tokenlərini CSS dəyişənləri kimi qaytarır. */
@@ -49,10 +52,13 @@ export function storefrontThemeStyle(template: ShopTemplate, palette: ShopPalett
     "--sf-heading-font": template.shape.headingFont,
     "--sf-heading-transform": template.shape.headingTransform,
     "--sf-heading-spacing": template.shape.headingSpacing,
+    "--bio-backdrop": palette.backdrop ?? palette.bg,
+    "--bio-particle": palette.particle ?? palette.accent,
+    "--bio-glow": palette.glow ?? palette.accent,
   } as CSSProperties;
 }
 
-const SOCIAL_ICONS: Record<ShopSocialKey, React.ComponentType<{ size?: number; className?: string }>> = {
+export const SOCIAL_ICONS: Record<ShopSocialKey, React.ComponentType<{ size?: number; className?: string }>> = {
   whatsapp: WhatsAppIcon,
   instagram: InstagramIcon,
   tiktok: TikTokIcon,
@@ -101,6 +107,42 @@ export function ProductLink({
   );
 }
 
+/**
+ * Mağaza şəkli. Qalereya önbaxışında kiçik və tənbəl yüklənir; yerli fayllar Next.js ilə
+ * WebP/AVIF-ə sıxılıb keşlənir, Cloudinary şəkilləri isə öz CDN-ində ölçülür.
+ */
+export function SfImage({
+  src,
+  width,
+  alt = "",
+  priority = false,
+  sizes = "100vw",
+  className = "",
+}: {
+  src: string;
+  width: number;
+  alt?: string;
+  priority?: boolean;
+  sizes?: string;
+  className?: string;
+}) {
+  const preview = useIsPreview();
+  const url = cldImage(src, preview ? Math.min(width, 480) : width);
+  if (!url) return null;
+  return (
+    <Image
+      src={url}
+      alt={alt}
+      fill
+      sizes={preview ? "(max-width: 640px) 75vw, 320px" : sizes}
+      unoptimized={!isLocalImage(url)}
+      preload={!preview && priority}
+      loading={preview ? "lazy" : undefined}
+      className={className}
+    />
+  );
+}
+
 export function ProductImage({
   product,
   className = "",
@@ -111,12 +153,12 @@ export function ProductImage({
   priority?: boolean;
 }) {
   return (
-    <Image
-      src={cldImage(product.imageUrl, 800)}
+    <SfImage
+      src={product.imageUrl}
+      width={800}
       alt={product.title}
-      fill
-      unoptimized
       priority={priority}
+      sizes="(max-width: 640px) 50vw, 400px"
       className={`object-cover ${className}`}
     />
   );
@@ -221,6 +263,35 @@ export function ProductsEmptyState({ sf }: LayoutProps) {
   );
 }
 
+const PRODUCT_CHUNK = 24;
+
+export interface ProductChunk {
+  items: ShopProduct[];
+  remaining: number;
+  showMore: () => void;
+}
+
+/** Çox məhsullu mağazada şəbəkəni hissə-hissə göstərir; axtarış və kateqoriya dəyişəndə əvvələ qayıdır. */
+export function useProductChunk(sf: Storefront, size: number = PRODUCT_CHUNK): ProductChunk {
+  const key = `${sf.activeCategoryId ?? ""}|${sf.searchQuery}`;
+  const [state, setState] = useState({ key, count: size });
+  const count = state.key === key ? state.count : size;
+  return {
+    items: sf.filteredProducts.slice(0, count),
+    remaining: Math.max(0, sf.filteredProducts.length - count),
+    showMore: () => setState({ key, count: count + size }),
+  };
+}
+
+export function LoadMore({ chunk }: { chunk: ProductChunk }) {
+  if (chunk.remaining === 0) return null;
+  return (
+    <button onClick={chunk.showMore} className={`${sfBtnOutline} ${sfFocus} self-center mt-4`}>
+      Daha çox göstər ({chunk.remaining})
+    </button>
+  );
+}
+
 export function BannerSlider({
   banners,
   alt,
@@ -251,12 +322,11 @@ export function BannerSlider({
       onMouseLeave={() => setPaused(false)}
     >
       {banners.map((src, index) => (
-        <Image
+        <SfImage
           key={src}
-          src={cldImage(src, 1920)}
+          src={src}
+          width={1920}
           alt={index === current ? `${alt}, banner ${index + 1}` : ""}
-          fill
-          unoptimized
           priority={index === 0}
           className={`object-cover transition-opacity duration-700 ${index === current ? "opacity-100" : "opacity-0"}`}
         />
@@ -312,7 +382,13 @@ export function ContactButton({
     </>
   );
   return sf.contactUrl ? (
-    <a href={sf.contactUrl} target="_blank" rel="noopener noreferrer" className={`${className} ${sfFocus}`}>
+    <a
+      href={sf.contactUrl}
+      onClick={() => sf.trackClick("whatsapp_click")}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`${className} ${sfFocus}`}
+    >
       {content}
     </a>
   ) : (
@@ -331,6 +407,7 @@ export function SocialLinks({ sf, className = "" }: LayoutProps & { className?: 
           <a
             key={social.key}
             href={sf.isDemo ? undefined : social.url}
+            onClick={() => sf.trackClick(social.key === "whatsapp" ? "whatsapp_click" : "social_click")}
             target="_blank"
             rel="noopener noreferrer"
             className={`inline-flex items-center gap-2 min-h-11 px-4 rounded-[var(--sf-btn-radius)] border border-[var(--sf-border)] text-xs font-bold hover:border-[var(--sf-accent)] transition-colors duration-200 ${sfFocus}`}

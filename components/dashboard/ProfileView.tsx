@@ -25,6 +25,7 @@ import { UserProfileData } from "@/types";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { Input } from "@/components/ui/Input";
 import { showToast } from "@/lib/swal";
+import { normalizeUsername } from "@/lib/claimUsername";
 import ImageCropModal from "@/components/modals/ImageCropModal";
 import ImagePreviewModal from "@/components/modals/ImagePreviewModal";
 import { SOCIAL_PLATFORMS, extractHandle } from "@/data/socialMedia";
@@ -524,7 +525,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                     type="text"
                     value={usernameInput}
                     onChange={(e) => {
-                      setUsernameInput(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""));
+                      setUsernameInput(normalizeUsername(e.target.value));
                       setUsernameError("");
                     }}
                     maxLength={30}

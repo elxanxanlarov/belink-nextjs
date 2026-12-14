@@ -38,36 +38,159 @@ model Session {
 }
 
 model User {
-  id            String     @id @default(auto()) @map("_id") @db.ObjectId
-  name          String?
-  email         String?    @unique
-  emailVerified DateTime?  @map("email_verified")
-  image         String?
-  username      String?    @unique
-  shopName      String?    @map("shop_name")
-  bio           String?
-  whatsappPhone String?    @map("whatsapp_phone")
-  instagram     String?
-  tiktok        String?
-  linkedin      String?
-  twitter       String?
-  facebook      String?
-  youtube       String?
-  isFeatured    Boolean    @default(false) @map("is_featured")
-  featuredOrder Int?       @map("featured_order")
-  isPremium     Boolean    @default(false) @map("is_premium")
-  shopTemplate  String     @default("classic") @map("shop_template")
-  shopPalette   String?    @map("shop_palette")
-  banners       String[]
-  accounts      Account[]
-  sessions      Session[]
-  categories    Category[]
-  products      Product[]
-  etirafs       Etiraf[]
-  createdAt     DateTime   @default(now()) @map("created_at")
-  updatedAt     DateTime   @updatedAt @map("updated_at")
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  email          String?       @unique
+  emailVerified  DateTime?     @map("email_verified")
+  image          String?
+  username       String?       @unique
+  shopName       String?       @map("shop_name")
+  bio            String?
+  whatsappPhone  String?       @map("whatsapp_phone")
+  instagram      String?
+  tiktok         String?
+  linkedin       String?
+  twitter        String?
+  facebook       String?
+  youtube        String?
+  isFeatured     Boolean       @default(false) @map("is_featured")
+  featuredOrder  Int?          @map("featured_order")
+  isPremium      Boolean       @default(false) @map("is_premium")
+  shopTemplate   String        @default("classic") @map("shop_template")
+  shopPalette    String?       @map("shop_palette")
+  banners        String[]
+  /// Ödənişli paket: "standard" | "pro"; boşdursa pulsuz. isPremium köhnə müddətsiz premiumdur.
+  plan           String?
+  planExpiresAt  DateTime?     @map("plan_expires_at")
+  /// Limit xəbərdarlığının müştəriyə ilk göstərildiyi an (7 günlük sayım buradan başlayır)
+  planNoticeAt   DateTime?     @map("plan_notice_at")
+  /// Standart paketin 14 günlük ödənişsiz sınağının başladığı an (müştəri düyməyə basanda, yalnız bir dəfə)
+  trialStartedAt DateTime?     @map("trial_started_at")
+  /// İlk müştərilərə 2 aylıq Standart hədiyyənin /hediyye linki ilə aktiv edildiyi an (yalnız bir dəfə)
+  giftClaimedAt  DateTime?     @map("gift_claimed_at")
+  /// Tətbiq olunmuş promo kod; güzəştlər koddan bura köçürülür ki, kod silinsə də müştəridə qalsın
+  promoCode             String?   @map("promo_code")
+  /// Standart paketdə (və sınağında) 300 əvəzinə məhsul limiti
+  promoStandardProducts Int?      @map("promo_standard_products")
+  promoDiscountPercent  Int?      @map("promo_discount_percent")
+  promoAppliedAt        DateTime? @map("promo_applied_at")
+  planPayments  PlanPayment[]
+  planRequests   PlanRequest[]
+  accounts       Account[]
+  sessions       Session[]
+  categories     Category[]
+  products       Product[]
+  etirafs        Etiraf[]
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
   @@map("users")
+}
+
+/// Admin tərəfindən aktivləşdirilən paketlərin ödəniş tarixçəsi
+model PlanPayment {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String   @map("user_id") @db.ObjectId
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan       String
+  months     Int
+  amount     Float
+  startsAt   DateTime @map("starts_at")
+  endsAt     DateTime @map("ends_at")
+  staffEmail String?  @map("staff_email")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([createdAt])
+  @@map("plan_payments")
+}
+
+/// Müştərinin kartla ödəyib çek yüklədiyi paket sorğusu; admin təsdiqləyəndə paket aktiv olur
+model PlanRequest {
+  id         String    @id @default(auto()) @map("_id") @db.ObjectId
+  userId     String    @map("user_id") @db.ObjectId
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan       String
+  months     Int
+  amount     Float
+  /// Ödəniş çekinin şəkli (Cloudinary)
+  receiptUrl String    @map("receipt_url")
+  /// "pending" | "approved" | "rejected" | "cancelled"
+  status     String    @default("pending")
+  /// Rədd edilərkən müştəriyə göstərilən səbəb
+  note       String?
+  staffEmail String?   @map("staff_email")
+  reviewedAt DateTime? @map("reviewed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([status, createdAt])
+  @@map("plan_requests")
+}
+
+/// Admin yaradan promo kodlar (böyük hərflə saxlanır)
+model PromoCode {
+  id               String    @id @default(auto()) @map("_id") @db.ObjectId
+  code             String    @unique
+  /// Standart paketdə məhsul limiti; boşdursa dəyişmir
+  standardProducts Int?      @map("standard_products")
+  discountPercent  Int       @default(0) @map("discount_percent")
+  /// Neçə müştəri işlədə bilər; boşdursa limitsiz
+  maxUses          Int?      @map("max_uses")
+  usedCount        Int       @default(0) @map("used_count")
+  expiresAt        DateTime? @map("expires_at")
+  active           Boolean   @default(true)
+  staffEmail       String?   @map("staff_email")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  @@map("promo_codes")
+}
+
+/// Paket ödənişi üçün kartlar: admin əlavə edir, aktiv olanları müştəri ödəniş pəncərəsində görür
+model PaymentCard {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  /// 16 rəqəm, boşluqsuz
+  number     String
+  holder     String
+  bank       String
+  active     Boolean  @default(true)
+  /// Kartı son dəyişən admin
+  staffEmail String?  @map("staff_email")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("payment_cards")
+}
+
+/// Günlük statistika sayğacları (ayrı-ayrı kliklər deyil). productId boşdursa hadisə mağazaya aiddir.
+model ShopDailyStat {
+  id        String @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String @map("user_id") @db.ObjectId
+  productId String @default("") @map("product_id")
+  /// Bakı günü, "YYYY-MM-DD"
+  date      String
+  event     String
+  source    String
+  count     Int    @default(0)
+
+  @@unique([userId, date, event, source, productId], map: "shop_daily_stat_key")
+  @@index([date])
+  @@map("shop_daily_stats")
+}
+
+/// Admin üçün fəaliyyət jurnalı: giriş/çıxış, qeydiyyat, WhatsApp sifarişləri, məhsul və paket dəyişiklikləri.
+/// userId — hadisənin aid olduğu mağaza (sahib). İstifadəçi silinsə də qeyd qalır. IP saxlanmır.
+model ActivityLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  type      String
+  userId    String?  @map("user_id") @db.ObjectId
+  meta      Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@index([userId, createdAt])
+  @@map("activity_logs")
 }
 
 model Category {
@@ -93,6 +216,8 @@ model Product {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   categoryId  String?   @map("category_id") @db.ObjectId
   category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  /// Seçilmiş məhsul: şablonların yuxarısındakı sliderdə göstərilir.
+  featured    Boolean   @default(false)
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@map("products")

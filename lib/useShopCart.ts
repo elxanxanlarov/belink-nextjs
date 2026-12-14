@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { showToast } from "@/lib/swal";
+import { track } from "@/lib/track";
 import type { ShopCart, ShopProduct } from "@/types";
 
 const EMPTY_CART: ShopCart = {};
@@ -52,7 +53,8 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function useShopCart(username: string | null | undefined) {
+/** trackId verilərsə səbətə əlavələr həmin mağazanın statistikasına yazılır. */
+export function useShopCart(username: string | null | undefined, trackId?: string | null) {
   const key = storageKey(username || "");
 
   const cart = useSyncExternalStore(
@@ -66,9 +68,10 @@ export function useShopCart(username: string | null | undefined) {
       const prev = readCart(key);
       const quantity = (prev[product.id]?.quantity ?? 0) + 1;
       writeCart(key, { ...prev, [product.id]: { product, quantity } });
+      track(trackId, "cart_add", product.id);
       showToast(`"${product.title}" səbətə əlavə edildi`, "success");
     },
-    [key]
+    [key, trackId]
   );
 
   const updateQuantity = useCallback(

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { X, Loader2, Tag } from "lucide-react";
 import { Category } from "@/types";
 import { Input } from "@/components/ui/Input";
@@ -20,6 +21,7 @@ export const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState(false);
 
   if (!isOpen) return null;
 
@@ -29,6 +31,7 @@ export const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({
 
     setSaving(true);
     setError("");
+    setLimitReached(false);
 
     try {
       const res = await fetch("/api/categories", {
@@ -41,6 +44,7 @@ export const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({
 
       if (!res.ok) {
         setError(data.error || "Xəta baş verdi.");
+        setLimitReached(data.code === "PLAN_LIMIT");
         return;
       }
 
@@ -87,6 +91,11 @@ export const CreateCategoryModal: React.FC<CreateCategoryModalProps> = ({
         {error && (
           <div className="p-3 rounded-2xl bg-red-50 border border-red-100 text-xs font-semibold text-red-600">
             {error}
+            {limitReached && (
+              <Link href="/dashboard/plans" className="block mt-1.5 font-bold text-[#1a7a4a] underline">
+                Paketlərə bax
+              </Link>
+            )}
           </div>
         )}
 

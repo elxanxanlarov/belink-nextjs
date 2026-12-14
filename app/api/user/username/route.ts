@@ -3,13 +3,18 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizeUsername } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { logActivity } from "@/lib/activity";
 
 const RESERVED_USERNAMES = new Set([
   "etiraf",
   "dashboard",
   "admin",
   "admin_panel",
+  "onboarding",
   "templates",
+  "paketler",
+  "hediyye",
+  "qeydiyyat",
   "api",
   "login",
   "belink",
@@ -88,6 +93,7 @@ export async function POST(req: Request) {
       },
     });
 
+    await logActivity("shop_link", updatedUser.id, { username: cleanUsername });
     return NextResponse.json({
       success: true,
       user: {

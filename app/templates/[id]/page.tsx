@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StorefrontView from "@/components/shop/storefront/StorefrontView";
-import { PREMIUM_SHOP_TEMPLATES } from "@/data/shopTemplates";
+import { findViewableTemplate } from "@/lib/templateAccess";
 import { getShopDemo } from "@/data/shopDemos";
 
 interface TemplateDemoPageProps {
@@ -13,7 +13,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 export async function generateMetadata({ params }: TemplateDemoPageProps): Promise<Metadata> {
   const { id } = await params;
-  const template = PREMIUM_SHOP_TEMPLATES.find((t) => t.id === id);
+  const template = await findViewableTemplate(id);
   return template ? { title: `${template.name} şablonu | Belink`, description: template.description } : {};
 }
 
@@ -21,7 +21,7 @@ export default async function TemplateDemoPage({ params, searchParams }: Templat
   const { id } = await params;
   const { palette } = await searchParams;
 
-  const template = PREMIUM_SHOP_TEMPLATES.find((t) => t.id === id);
+  const template = await findViewableTemplate(id);
   const demo = template ? getShopDemo(template.id) : null;
   if (!template || !demo) {
     notFound();

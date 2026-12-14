@@ -6,6 +6,7 @@ import { useShopCart } from "@/lib/useShopCart";
 import { buildWhatsappUrl } from "@/lib/shopOrder";
 import { getShopSocialLinks } from "@/lib/shopSocials";
 import { showToast } from "@/lib/swal";
+import { track, trackOrder, useTrackView } from "@/lib/track";
 import type { ShopCategory, ShopPageData, ShopProduct } from "@/types";
 
 export interface StorefrontCategory extends ShopCategory {
@@ -17,9 +18,11 @@ export interface StorefrontCategory extends ShopCategory {
 export function useStorefront(
   user: ShopPageData,
   isDemo: boolean,
-  getProductHref?: (product: ShopProduct) => string
+  getProductHref?: (product: ShopProduct) => string,
+  trackId?: string | null
 ) {
-  const cartState = useShopCart(user.username);
+  const cartState = useShopCart(user.username, trackId);
+  useTrackView(trackId, "shop_view");
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
@@ -80,6 +83,8 @@ export function useStorefront(
       )
       .join("\n");
     const message = `Salam! Sizin belink.az/${user.username} mağazanızdan sifariş vermək istəyirəm:\n\n🛒 Səbətdəki Məhsullar:\n${itemsText}\n\n💵 Cəmi Məbləğ: ${totalPrice.toFixed(2)} AZN\n\nZəhmət olmasa sifarişi təsdiqləyin.`;
+    track(trackId, "whatsapp_click");
+    trackOrder(trackId, "cart", cartList.map((item) => ({ productId: item.product.id, quantity: item.quantity })));
     window.open(buildWhatsappUrl(user.whatsappPhone, message), "_blank");
   };
 
@@ -100,6 +105,7 @@ export function useStorefront(
     resetFilters,
     productHref,
     contactUrl,
+    trackClick: (event: "whatsapp_click" | "social_click") => track(trackId, event),
     checkout,
     isCartOpen,
     setIsCartOpen,

@@ -255,6 +255,17 @@ export function EtirafWizard({
   const [viewId, setViewId] = useState<string | null>(null);
   const [cropId, setCropId] = useState<string | null>(null);
   const viewing = photos.find((p) => p.id === viewId) ?? null;
+  const [slideDir, setSlideDir] = useState<"next" | "prev" | null>(null);
+  const viewTouchX = useRef<number | null>(null);
+
+  /** Düzəltmə pəncərəsində əvvəlki/növbəti şəkilə keçid (dövrə vurur). */
+  const viewStep = (delta: number) => {
+    if (!viewing || photos.length < 2) return;
+    const at = photos.findIndex((p) => p.id === viewing.id);
+    const next = photos[(at + delta + photos.length) % photos.length];
+    setSlideDir(delta > 0 ? "next" : "prev");
+    setViewId(next.id);
+  };
   const cropping = photos.find((p) => p.id === cropId) ?? null;
 
   const applyCrop = (id: string, blob: Blob) =>
@@ -700,8 +711,44 @@ export function EtirafWizard({
               <X size={22} />
             </button>
           </div>
-          <div className="relative flex-1 min-h-0 m-4" onClick={() => setViewId(null)}>
-            <Image src={viewing.preview} alt="" fill unoptimized className="object-contain" />
+          <div
+            className="relative flex-1 min-h-0 m-4 overflow-hidden"
+            onTouchStart={(e) => (viewTouchX.current = e.touches[0].clientX)}
+            onTouchEnd={(e) => {
+              if (viewTouchX.current === null) return;
+              const dx = e.changedTouches[0].clientX - viewTouchX.current;
+              viewTouchX.current = null;
+              if (Math.abs(dx) > 40) viewStep(dx < 0 ? 1 : -1);
+            }}
+          >
+            <div
+              key={viewing.id}
+              className={`absolute inset-0 ${
+                slideDir === "next" ? "etiraf-slide-next" : slideDir === "prev" ? "etiraf-slide-prev" : ""
+              }`}
+            >
+              <Image src={viewing.preview} alt="" fill unoptimized className="object-contain" />
+            </div>
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => viewStep(-1)}
+                  aria-label="Əvvəlki şəkil"
+                  className="absolute left-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => viewStep(1)}
+                  aria-label="Növbəti şəkil"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center cursor-pointer"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
           </div>
           {photos.length > 1 && (() => {
             const at = photos.findIndex((p) => p.id === viewing.id);

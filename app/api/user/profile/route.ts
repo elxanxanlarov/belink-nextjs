@@ -3,7 +3,17 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizeText } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rateLimit";
-import { MAX_SHOP_BANNERS, getShopTemplate, isShopPaletteId, isShopTemplateId } from "@/data/shopTemplates";
+import { PLAN_USER_SELECT, resolvePlan } from "@/lib/shopPlan";
+import { serializeProfile } from "@/lib/profileData";
+import {
+  MAX_SHOP_BANNERS,
+  canUseTemplate,
+  getShopTemplate,
+  isShopPaletteId,
+  isShopTemplateId,
+} from "@/data/shopTemplates";
+
+const PROFILE_COUNTS = { _count: { select: { products: true, categories: true } } } as const;
 
 const isBannerUrl = (value: unknown): value is string =>
   typeof value === "string" && value.length <= 500 && value.startsWith("https://res.cloudinary.com/");
@@ -17,36 +27,14 @@ export async function GET() {
 
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
-      include: { _count: { select: { products: true } } },
+      include: PROFILE_COUNTS,
     });
 
     if (!user) {
       return NextResponse.json({ error: "İstifadəçi tapılmadı." }, { status: 404 });
     }
 
-    return NextResponse.json({
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        image: user.image,
-        username: user.username,
-        shopName: user.shopName,
-        bio: user.bio,
-        whatsappPhone: user.whatsappPhone,
-        instagram: user.instagram,
-        tiktok: user.tiktok,
-        linkedin: user.linkedin,
-        twitter: user.twitter,
-        facebook: user.facebook,
-        youtube: user.youtube,
-        isPremium: user.isPremium,
-        shopTemplate: user.shopTemplate,
-        shopPalette: user.shopPalette,
-        banners: user.banners,
-        productCount: user._count.products,
-      },
-    });
+    return NextResponse.json({ user: serializeProfile(user) });
   } catch (error) {
     console.error("Fetch profile error:", error);
     return NextResponse.json({ error: "Profil yüklənərkən xəta baş verdi." }, { status: 500 });
@@ -85,22 +73,27 @@ export async function PATCH(req: Request) {
 
       const current = await prisma.user.findUnique({
         where: { id: session.user.id },
-        select: { isPremium: true, shopTemplate: true },
+        select: { ...PLAN_USER_SELECT, shopTemplate: true },
       });
+      if (!current) {
+        return NextResponse.json({ error: "İstifadəçi tapılmadı." }, { status: 404 });
+      }
+      const { hasPremium, hasCustomDesign } = resolvePlan(current);
 
       // Palitra həmişə nəticədə aktiv olacaq şablona aid olmalıdır.
       if (shopPalette !== undefined && shopPalette !== null) {
-        const targetTemplate = getShopTemplate(shopTemplate ?? current?.shopTemplate);
+        const targetTemplate = getShopTemplate(shopTemplate ?? current.shopTemplate);
         if (!isShopPaletteId(targetTemplate, shopPalette)) {
           return NextResponse.json({ error: "Bu şablonda belə rəng yoxdur." }, { status: 400 });
         }
       }
-      const wantsPremium =
-        (shopTemplate !== undefined && getShopTemplate(shopTemplate).premium) ||
-        (Array.isArray(banners) && banners.length > 0);
-      if (wantsPremium && !current?.isPremium) {
+      const templateDenied =
+        shopTemplate !== undefined &&
+        !canUseTemplate(getShopTemplate(shopTemplate), { userId: session.user.id, hasPremium, hasCustomDesign });
+      const bannersDenied = Array.isArray(banners) && banners.length > 0 && !hasPremium;
+      if (templateDenied || bannersDenied) {
         return NextResponse.json(
-          { error: "Bu seçim yalnız premium mağazalar üçün əlçatandır." },
+          { error: "Bu seçim yalnız paketi olan mağazalar üçün əlçatandır." },
           { status: 403 }
         );
       }
@@ -131,31 +124,10 @@ export async function PATCH(req: Request) {
         shopPalette: shopPalette !== undefined ? shopPalette : shopTemplate !== undefined ? null : undefined,
         banners: banners !== undefined ? banners : undefined,
       },
+      include: PROFILE_COUNTS,
     });
 
-    return NextResponse.json({
-      success: true,
-      user: {
-        id: updated.id,
-        name: updated.name,
-        email: updated.email,
-        image: updated.image,
-        username: updated.username,
-        shopName: updated.shopName,
-        bio: updated.bio,
-        whatsappPhone: updated.whatsappPhone,
-        instagram: updated.instagram,
-        tiktok: updated.tiktok,
-        linkedin: updated.linkedin,
-        twitter: updated.twitter,
-        facebook: updated.facebook,
-        youtube: updated.youtube,
-        isPremium: updated.isPremium,
-        shopTemplate: updated.shopTemplate,
-        shopPalette: updated.shopPalette,
-        banners: updated.banners,
-      },
-    });
+    return NextResponse.json({ success: true, user: serializeProfile(updated) });
   } catch (error) {
     console.error("Update profile error:", error);
     return NextResponse.json({ error: "Profil yenilənərkən xəta baş verdi." }, { status: 500 });

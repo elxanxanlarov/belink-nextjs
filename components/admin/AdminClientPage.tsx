@@ -13,6 +13,16 @@ import { AdminStatsView } from "@/components/admin/AdminStatsView";
 import { FeaturedShopsManager } from "@/components/admin/FeaturedShopsManager";
 import { EtirafInvitesManager } from "@/components/admin/EtirafInvitesManager";
 import { CustomerEtirafsModal } from "@/components/admin/CustomerEtirafsModal";
+import { CustomerPlanModal } from "@/components/admin/CustomerPlanModal";
+import { CustomerStatsModal } from "@/components/admin/CustomerStatsModal";
+import { TemplatesManager } from "@/components/admin/TemplatesManager";
+import { CustomerPreviewManager } from "@/components/admin/CustomerPreviewManager";
+import { ActivityLogView } from "@/components/admin/ActivityLogView";
+import { PaymentCardsManager } from "@/components/admin/PaymentCardsManager";
+import { PromoCodesManager } from "@/components/admin/PromoCodesManager";
+import { PlanRequestsView } from "@/components/admin/PlanRequestsView";
+import type { ResolvedPlan } from "@/lib/shopPlan";
+import Swal from "sweetalert2";
 import { confirmLogout, showToast } from "@/lib/swal";
 
 export interface AdminClientPageProps {
@@ -31,11 +41,30 @@ export const AdminClientPage: React.FC<AdminClientPageProps> = ({ secretId }) =>
   const setActiveTab = (tab: AdminTabType) => {
     const slug = ADMIN_TAB_SLUGS[tab];
     window.history.pushState(null, "", `/admin-panel/${secretId}${slug ? `/${slug}` : ""}`);
+    window.scrollTo(0, 0);
   };
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [etirafCustomer, setEtirafCustomer] = useState<CustomerUserItem | null>(null);
+  const [planCustomerId, setPlanCustomerId] = useState<string | null>(null);
+  const [statsCustomer, setStatsCustomer] = useState<CustomerUserItem | null>(null);
+  const [pendingPayments, setPendingPayments] = useState(0);
+
+  // Gözləyən çeklərin sayı menyuda görünsün deyə bölmə açılmasa da yoxlanılır.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const check = () =>
+      fetch("/api/admin/plan-requests?status=pending", { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) setPendingPayments(data.pendingCount ?? 0);
+        })
+        .catch(() => undefined);
+    check();
+    const timer = window.setInterval(check, 60_000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated]);
 
   const loadAdminData = async () => {
     try {
@@ -116,30 +145,52 @@ export const AdminClientPage: React.FC<AdminClientPageProps> = ({ secretId }) =>
     }
   };
 
-  const handleTogglePremium = async (id: string, isPremium: boolean) => {
-    const setPremium = (value: boolean) =>
-      setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, isPremium: value } : c)));
+  /** Müştərini silmək: istifadəçi adını yazaraq təsdiq tələb olunur, geri qaytarılmır. */
+  const handleDeleteCustomer = async (customer: CustomerUserItem) => {
+    const confirmText = customer.username ?? customer.email ?? customer.id;
+    const result = await Swal.fire({
+      title: "Müştərini silmək?",
+      html: `<p style="font-size:14px;color:#4b5563;line-height:1.6">
+        <b>${confirmText}</b> hesabı və bütün məlumatları silinəcək: məhsullar, kateqoriyalar,
+        ödəniş tarixçəsi, etiraflar və statistika. <b>Bu əməliyyat geri qaytarılmır.</b><br/><br/>
+        Təsdiq üçün <b>${confirmText}</b> yazın:</p>`,
+      input: "text",
+      inputPlaceholder: confirmText,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Bəli, sil",
+      cancelButtonText: "Ləğv et",
+      reverseButtons: true,
+      inputValidator: (value) => (value.trim() === confirmText ? null : "Yazdığınız ad uyğun gəlmir."),
+      customClass: {
+        popup: "rounded-3xl shadow-2xl font-sans border border-gray-100",
+        confirmButton: "px-6 py-2.5 rounded-full font-bold text-sm bg-red-600 text-white hover:bg-red-700 cursor-pointer",
+        cancelButton: "px-6 py-2.5 rounded-full font-bold text-sm bg-gray-100 text-gray-700 cursor-pointer mr-2",
+        input: "rounded-2xl text-sm",
+      },
+      buttonsStyling: false,
+    });
+    if (!result.isConfirmed) return;
 
-    setPremium(isPremium);
     try {
-      const res = await fetch(`/api/admin/customers/${id}`, {
-        method: "PATCH",
+      const res = await fetch(`/api/admin/customers/${customer.id}`, {
+        method: "DELETE",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPremium }),
+        body: JSON.stringify({ confirm: confirmText }),
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        throw new Error(data?.error || "Dəyişikliyi yadda saxlamaq mümkün olmadı.");
-      }
-      showToast(isPremium ? "Mağaza premium edildi" : "Premium söndürüldü", "success");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Müştəri silinmədi.");
+      setCustomers((prev) => prev.filter((c) => c.id !== customer.id));
+      showToast("Müştəri silindi", "success");
     } catch (error) {
-      setPremium(!isPremium);
-      showToast(
-        error instanceof Error ? error.message : "Dəyişikliyi yadda saxlamaq mümkün olmadı.",
-        "error"
-      );
+      showToast(error instanceof Error ? error.message : "Müştəri silinmədi.", "error");
     }
   };
+
+  const handlePlanUpdated = (id: string, plan: ResolvedPlan) =>
+    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, plan } : c)));
+
+  const planCustomer = customers.find((c) => c.id === planCustomerId) ?? null;
 
   if (loadingData) {
     return (
@@ -168,6 +219,7 @@ export const AdminClientPage: React.FC<AdminClientPageProps> = ({ secretId }) =>
         onLogout={handleLogout}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        badges={{ payments: pendingPayments }}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -186,10 +238,20 @@ export const AdminClientPage: React.FC<AdminClientPageProps> = ({ secretId }) =>
               customers={customers}
               searchQuery={searchQuery}
               onSearchChange={setSearchQuery}
-              onTogglePremium={handleTogglePremium}
+              onManagePlan={(c) => setPlanCustomerId(c.id)}
+              onShowStats={setStatsCustomer}
               onShowEtirafs={setEtirafCustomer}
+              onDelete={handleDeleteCustomer}
             />
           )}
+
+          {activeTab === "payments" && <PlanRequestsView onPendingCount={setPendingPayments} />}
+
+          {activeTab === "cards" && <PaymentCardsManager />}
+
+          {activeTab === "promo" && <PromoCodesManager />}
+
+          {activeTab === "activity" && <ActivityLogView />}
 
           {activeTab === "etiraf" && <EtirafInvitesManager />}
 
@@ -197,9 +259,31 @@ export const AdminClientPage: React.FC<AdminClientPageProps> = ({ secretId }) =>
             <FeaturedShopsManager customers={customers} onChange={handleFeaturedChange} />
           )}
 
-          {activeTab === "stats" && <AdminStatsView currentStaff={currentStaff} />}
+          {activeTab === "templates" && <TemplatesManager customers={customers} />}
+
+          {activeTab === "preview" && <CustomerPreviewManager secretId={secretId} customers={customers} />}
+
+          {activeTab === "stats" && <AdminStatsView />}
         </main>
       </div>
+
+      {planCustomer && (
+        <CustomerPlanModal
+          customer={planCustomer}
+          onClose={() => setPlanCustomerId(null)}
+          onUpdated={handlePlanUpdated}
+        />
+      )}
+
+      {statsCustomer && (
+        <CustomerStatsModal
+          shop={{
+            id: statsCustomer.id,
+            title: statsCustomer.shopName || statsCustomer.name || statsCustomer.username || "Mağaza",
+          }}
+          onClose={() => setStatsCustomer(null)}
+        />
+      )}
 
       {etirafCustomer && (
         <CustomerEtirafsModal customer={etirafCustomer} onClose={() => setEtirafCustomer(null)} />

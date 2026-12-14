@@ -8,7 +8,7 @@ import GoogleIcon from "@/assets/icons/GoogleIcon";
 import { authModalData } from "@/data/modalData";
 import { AuthModalProps } from "@/types";
 
-export default function AuthModal({ isOpen, onClose, onOpenTerms }: AuthModalProps) {
+export default function AuthModal({ isOpen, onClose, onOpenTerms, onPreviewSignIn }: AuthModalProps) {
   const [checked, setChecked] = useState(false);
   const [showError, setShowError] = useState(false);
 
@@ -25,7 +25,8 @@ export default function AuthModal({ isOpen, onClose, onOpenTerms }: AuthModalPro
       setShowError(true);
       return;
     }
-    signIn("google", { callbackUrl: "/dashboard/profile" });
+    if (onPreviewSignIn) onPreviewSignIn();
+    else signIn("google", { callbackUrl: "/dashboard/profile" });
   };
 
   return (

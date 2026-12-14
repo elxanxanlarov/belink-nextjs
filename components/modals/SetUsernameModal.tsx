@@ -1,33 +1,57 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
+import { clearClaim, normalizeUsername, peekClaim } from "@/lib/claimUsername";
+
+const noopSubscribe = () => () => {};
 import { useSession } from "next-auth/react";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { UserCheck } from "lucide-react";
+import PromoCodeField from "@/components/promo/PromoCodeField";
+import { usePromoCode } from "@/components/promo/usePromoCode";
 import { Input } from "@/components/ui/Input";
 
-export default function SetUsernameModal() {
+interface SetUsernameModalProps {
+  /** Admin önbaxışı: pəncərə həmişə görünür, heç nə göndərilmir. */
+  preview?: boolean;
+  /** /qeydiyyat/numune: forma tamamlananda; `promo` — promo kod yazılıb. */
+  onPreviewDone?: (promo: boolean, username: string) => void;
+}
+
+export default function SetUsernameModal({ preview = false, onPreviewDone }: SetUsernameModalProps = {}) {
   const { data: session, status, update } = useSession();
-  const [username, setUsername] = useState("");
+  const [typedUsername, setTypedUsername] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const pathname = usePathname();
+  const promo = usePromoCode({ preview });
 
   // Etiraf müştərilərinə mağaza istifadəçi adı lazım deyil.
   const isEtirafFlow = pathname === "/etiraf" || pathname?.startsWith("/etiraf/");
 
   const needsUsername =
-    !isEtirafFlow && status === "authenticated" && Boolean((session?.user as any)?.needsUsername);
+    preview || (!isEtirafFlow && status === "authenticated" && Boolean((session?.user as { needsUsername?: boolean } | undefined)?.needsUsername));
+
+  // Ana səhifədə yazılmış "belink.az/ad" varsa, istifadəçi yazmağa başlayana qədər sahədə göstərilir.
+  const claimed = useSyncExternalStore(noopSubscribe, peekClaim, () => "");
+  const username = typedUsername ?? claimed;
+  const setUsername = setTypedUsername;
 
   if (!needsUsername) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (preview) {
+      if (await promo.apply()) onPreviewDone?.(Boolean(promo.promo || promo.code.trim()), username);
+      return;
+    }
     setLoading(true);
 
     try {
+      // Səhv kodda qeydiyyat dayanır ki, müştəri güzəştsiz qalmasın; kodu düzəldə və ya silə bilər.
+      if (!(await promo.apply())) return;
       const res = await fetch("/api/user/username", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -41,9 +65,10 @@ export default function SetUsernameModal() {
         return;
       }
 
+      clearClaim();
       await update({ username: data.user.username });
-      // Qeydiyyatdan sonra profil məlumatlarını tamamlamaq üçün profil bölməsinə yönləndirilir.
-      window.location.href = "/dashboard/profile";
+      // Qeydiyyatdan sonra mağaza addım-addım qurulur: ad → dizayn → logo → əlaqə → ilk məhsul.
+      window.location.href = "/onboarding";
     } catch {
       setError("Xəta baş verdi. Yenidən cəhd edin.");
     } finally {
@@ -82,10 +107,14 @@ export default function SetUsernameModal() {
             required
             maxLength={30}
             value={username}
-            onChange={(e) => setUsername(e.target.value)}
+            onChange={(e) => setUsername(normalizeUsername(e.target.value))}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             placeholder="məs: myshop"
             autoFocus
           />
+          <PromoCodeField control={promo} />
 
           <button
             type="submit"

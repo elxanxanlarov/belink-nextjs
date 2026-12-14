@@ -1,13 +1,53 @@
 "use client";
 
-import React from "react";
-import { Users, Search, Gift, Store } from "lucide-react";
-import { CustomersTableProps } from "@/types";
+import React, { useState } from "react";
+import { BarChart3, Users, Search, Gift, Package, Store, Trash2 } from "lucide-react";
+import { CustomersTableProps, CustomerUserItem } from "@/types";
 import { Table, ColumnDefinition } from "@/components/ui/Table";
 import { Input } from "@/components/ui/Input";
 import { AvatarImage } from "@/components/ui/AvatarImage";
 import { getShopTemplate } from "@/data/shopTemplates";
+import { SHOP_PLANS } from "@/data/shopPlans";
+import { formatAzDate, isExpiringSoon, isOverLimit } from "@/lib/shopPlan";
 import { hasShop } from "@/components/admin/CustomerEtirafsModal";
+
+type PlanFilter = "all" | "over" | "paid" | "expiring" | "expired";
+
+const PLAN_FILTERS: { id: PlanFilter; label: string }[] = [
+  { id: "all", label: "Hamısı" },
+  { id: "over", label: "Limiti keçən" },
+  { id: "paid", label: "Paketi olan" },
+  { id: "expiring", label: "7 günə bitən" },
+  { id: "expired", label: "Bitmiş" },
+];
+
+/** Buraxılışdan əvvəl də ödənişsiz limitlə müqayisə olunur ki, kimin keçdiyi görünsün. */
+function isCustomerOver(c: CustomerUserItem): boolean {
+  if (c.plan.plan !== "free") return isOverLimit(c.plan, c.productCount, c.categoryCount);
+  const free = SHOP_PLANS.free.limits;
+  return c.productCount > free.products || c.categoryCount > free.categories;
+}
+
+function matchesPlanFilter(c: CustomerUserItem, filter: PlanFilter): boolean {
+  switch (filter) {
+    case "over":
+      return isCustomerOver(c);
+    case "paid":
+      return c.plan.status === "active" || c.plan.status === "grace";
+    case "expiring":
+      return isExpiringSoon(c.plan);
+    case "expired":
+      return c.plan.status === "grace" || (c.plan.plan === "free" && c.plan.expiresAt !== null);
+    default:
+      return true;
+  }
+}
+
+function planLabel(c: CustomerUserItem): string {
+  if (c.plan.status === "lifetime") return "Müddətsiz";
+  if (c.plan.status === "trial") return "Sınaq";
+  return SHOP_PLANS[c.plan.plan].name;
+}
 
 const TABLE_COLUMNS: ColumnDefinition[] = [
   { header: "Müştəri" },
@@ -15,7 +55,7 @@ const TABLE_COLUMNS: ColumnDefinition[] = [
   { header: "İstifadəçi Adı" },
   { header: "Məhsul Sayı" },
   { header: "Etiraf" },
-  { header: "Premium" },
+  { header: "Paket" },
   { header: "Qeydiyyat Tarixi" },
   { header: "Bax", className: "text-right" },
 ];
@@ -24,10 +64,15 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
   customers,
   searchQuery,
   onSearchChange,
-  onTogglePremium,
+  onManagePlan,
+  onShowStats,
   onShowEtirafs,
+  onDelete,
 }) => {
+  const [planFilter, setPlanFilter] = useState<PlanFilter>("all");
+
   const filteredCustomers = customers.filter((c) => {
+    if (!matchesPlanFilter(c, planFilter)) return false;
     const q = searchQuery.toLowerCase().trim();
     return (
       (c.name && c.name.toLowerCase().includes(q)) ||
@@ -63,6 +108,22 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
             className="!rounded-full !py-2.5 !text-xs"
           />
         </div>
+      </div>
+
+      <div className="px-5 sm:px-6 py-3 flex gap-2 overflow-x-auto border-b border-gray-100" role="group" aria-label="Paket filtri">
+        {PLAN_FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            onClick={() => setPlanFilter(f.id)}
+            aria-pressed={planFilter === f.id}
+            className={`shrink-0 min-h-9 px-3.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+              planFilter === f.id ? "bg-[#1a7a4a] text-white" : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+            }`}
+          >
+            {f.label} ({customers.filter((c) => matchesPlanFilter(c, f.id)).length})
+          </button>
+        ))}
       </div>
 
       <Table
@@ -103,8 +164,13 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
               )}
             </td>
             <td className="px-6 py-4">
-              <span className="font-bold text-gray-800 text-xs bg-gray-100 px-2.5 py-1 rounded-full">
-                {customer.productCount} məhsul
+              <span
+                title={isCustomerOver(customer) ? "Limiti keçib" : undefined}
+                className={`font-bold text-xs px-2.5 py-1 rounded-full whitespace-nowrap ${
+                  isCustomerOver(customer) ? "bg-red-50 text-red-800" : "bg-gray-100 text-gray-800"
+                }`}
+              >
+                {customer.productCount} məhsul, {customer.categoryCount} kat.
               </span>
             </td>
             <td className="px-6 py-4">
@@ -121,30 +187,23 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
               )}
             </td>
             <td className="px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={customer.isPremium}
-                  aria-label="Premium"
-                  onClick={() => onTogglePremium(customer.id, !customer.isPremium)}
-                  title={customer.isPremium ? "Premiumu söndür" : "Premium et"}
-                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
-                    customer.isPremium ? "bg-amber-500" : "bg-gray-200"
-                  }`}
-                >
-                  <span
-                    className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${
-                      customer.isPremium ? "translate-x-6" : "translate-x-1"
-                    }`}
-                  />
-                </button>
-                {customer.isPremium && (
-                  <span className="text-[11px] font-semibold text-gray-500">
-                    {getShopTemplate(customer.shopTemplate).name}
-                  </span>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => onManagePlan(customer)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold whitespace-nowrap cursor-pointer transition-colors ${
+                  customer.plan.hasPremium
+                    ? "bg-amber-50 border-amber-200 text-amber-900 hover:bg-amber-100"
+                    : "bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+                }`}
+              >
+                <Package size={13} /> {planLabel(customer)}
+              </button>
+              {customer.plan.hasPremium && (
+                <span className="block mt-1 text-[11px] font-semibold text-gray-500 whitespace-nowrap">
+                  {customer.plan.expiresAt && `${formatAzDate(customer.plan.expiresAt)} · `}
+                  {getShopTemplate(customer.shopTemplate).name}
+                </span>
+              )}
             </td>
             <td className="px-6 py-4 text-xs text-gray-500">
               {new Date(customer.createdAt).toLocaleDateString("az-AZ", {
@@ -166,6 +225,15 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
                     <Store size={13} /> Mağaza
                   </a>
                 )}
+                {hasShop(customer) && (
+                  <button
+                    type="button"
+                    onClick={() => onShowStats(customer)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 whitespace-nowrap cursor-pointer"
+                  >
+                    <BarChart3 size={13} /> Statistika
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onShowEtirafs(customer)}
@@ -173,6 +241,15 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 whitespace-nowrap cursor-pointer"
                 >
                   <Gift size={13} /> Etiraflar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(customer)}
+                  title="Müştərini sil"
+                  aria-label={`${customer.username ?? customer.email ?? "Müştərini"} sil`}
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-red-100 text-red-500 hover:bg-red-50 hover:text-red-700 cursor-pointer"
+                >
+                  <Trash2 size={14} />
                 </button>
               </div>
             </td>

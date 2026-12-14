@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { planLimitError } from "@/lib/planGuard";
 
 export async function GET() {
   try {
@@ -42,6 +43,11 @@ export async function POST(req: Request) {
 
     if (existing) {
       return NextResponse.json({ error: "Bu adda kateqoriya artıq mövcuddur." }, { status: 409 });
+    }
+
+    const limitError = await planLimitError(session.user.id, "categories");
+    if (limitError) {
+      return NextResponse.json({ error: limitError, code: "PLAN_LIMIT" }, { status: 403 });
     }
 
     const category = await prisma.category.create({

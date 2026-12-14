@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/prisma";
+import { logActivity } from "@/lib/activity";
 import type { Adapter, AdapterUser } from "next-auth/adapters";
 
 const baseAdapter = PrismaAdapter(prisma);
@@ -82,5 +83,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
   pages: {
     signIn: "/",
+  },
+  // Admin panelindəki fəaliyyət jurnalı üçün: qeydiyyat, giriş və çıxış.
+  events: {
+    async signIn({ user, isNewUser }) {
+      await logActivity(isNewUser ? "signup" : "login", user.id, { email: user.email, name: user.name });
+    },
+    async signOut(message) {
+      const token = "token" in message ? message.token : null;
+      await logActivity("logout", typeof token?.id === "string" ? token.id : null, {
+        email: token?.email ?? null,
+        name: token?.name ?? null,
+      });
+    },
   },
 });

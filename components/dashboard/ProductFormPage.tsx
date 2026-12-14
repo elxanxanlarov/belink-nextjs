@@ -8,7 +8,8 @@ import { ArrowLeft } from "lucide-react";
 import Preloader from "@/components/ui/Preloader";
 import { ProductForm } from "@/components/dashboard/ProductForm";
 import { showToast } from "@/lib/swal";
-import { DashboardProduct } from "@/types";
+import { DashboardProduct, UserProfileData } from "@/types";
+import { MAX_PRODUCT_IMAGES } from "@/data/shopPlans";
 
 const PRODUCTS_PATH = "/dashboard/products";
 
@@ -17,17 +18,45 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
   const { status } = useSession();
   const router = useRouter();
   const [product, setProduct] = useState<DashboardProduct | null>(null);
-  const [loading, setLoading] = useState(Boolean(productId));
+  const [loading, setLoading] = useState(true);
+  const [maxImages, setMaxImages] = useState(MAX_PRODUCT_IMAGES);
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/");
   }, [status, router]);
 
   useEffect(() => {
-    if (!productId || status !== "authenticated") return;
+    if (status !== "authenticated") return;
+
+    // Limit dolubsa forma və şəkil yükləmə açılmadan paketlərə yönləndirilir.
+    const checkLimit = async () => {
+      try {
+        const res = await fetch("/api/user/profile");
+        const user: UserProfileData | undefined = res.ok ? (await res.json()).user : undefined;
+        if (user) setMaxImages(user.plan.maxImages);
+        const limit = user?.plan.limits?.products;
+        if (user && limit !== undefined && user.productCount >= limit) {
+          showToast(`Paketinizdə ən çox ${limit} məhsul ola bilər`, "info");
+          router.replace("/dashboard/plans");
+          return;
+        }
+      } catch {
+        // yoxlama alınmasa belə, limiti server onsuz da tətbiq edir
+      }
+      setLoading(false);
+    };
+    if (!productId) {
+      checkLimit();
+      return;
+    }
 
     const load = async () => {
       try {
+        // Paketin şəkil limiti redaktədə də lazımdır.
+        fetch("/api/user/profile")
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: { user?: UserProfileData } | null) => d?.user && setMaxImages(d.user.plan.maxImages))
+          .catch(() => undefined);
         const res = await fetch("/api/products");
         const data = res.ok ? await res.json() : null;
         const found: DashboardProduct | undefined = data?.products?.find((p: DashboardProduct) => p.id === productId);
@@ -74,7 +103,7 @@ export default function ProductFormPage({ productId }: { productId?: string }) {
       </header>
 
       <main className="max-w-2xl mx-auto px-4 pt-6">
-        <ProductForm productToEdit={product} onCancel={backToList} onSuccess={backToList} />
+        <ProductForm productToEdit={product} maxImages={maxImages} onCancel={backToList} onSuccess={backToList} />
       </main>
     </div>
   );

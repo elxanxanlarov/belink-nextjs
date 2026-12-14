@@ -3,14 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
-import { ShoppingCart, MessageCircle, Star, Zap, ArrowRight, Store } from "lucide-react";
+import { Zap, ArrowRight, Store } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import ShopsSection from "@/components/landing/ShopsSection";
 import TemplatesSection from "@/components/landing/TemplatesSection";
+import HeroTemplates from "@/components/landing/HeroTemplates";
+import PricingSection from "@/components/landing/PricingSection";
+import { useRouter } from "next/navigation";
 import type { FeaturedShop } from "@/types";
-import { features, avatars, socialLinks, products, cartItems } from "@/data/landingData";
+import { features } from "@/data/landingData";
 import GoogleIcon from "@/assets/icons/GoogleIcon";
-import Image from "next/image";
 import AuthModal from "@/components/modals/AuthModal";
 import PrivacyModal from "@/components/modals/PrivacyModal";
 import TermsModal from "@/components/modals/TermsModal";
@@ -20,6 +22,7 @@ import MobileBottomNav from "@/components/MobileBottomNav";
 
 export default function HomeView({ shops }: { shops: FeaturedShop[] }) {
   const { status } = useSession();
+  const router = useRouter();
   const [authOpen, setAuthOpen] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
@@ -52,7 +55,7 @@ export default function HomeView({ shops }: { shops: FeaturedShop[] }) {
         onOpenImagePreview={handleOpenImagePreview}
       />
 
-      <section className="pt-24 pb-16 md:pt-32 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      <section className="pt-24 pb-16 md:pt-32 md:pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto overflow-x-clip">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <div className="flex flex-col gap-6">
             <span className="inline-flex items-center gap-2 bg-emerald-50 text-[#1a7a4a] text-sm font-semibold px-4 py-2 rounded-full w-fit border border-emerald-100">
@@ -100,82 +103,17 @@ export default function HomeView({ shops }: { shops: FeaturedShop[] }) {
             {/* 1000+ istifadəçi hissəsi müvəqqəti deaktiv edildi */}
           </div>
 
-          <div className="relative flex justify-center md:justify-end">
-            <div className="relative w-72 md:w-80">
-              <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 p-5 relative z-10">
-                <div className="flex flex-col items-center gap-1 mb-4">
-                  <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-100 flex items-center justify-center p-2.5 shadow-md relative overflow-hidden ring-4 ring-emerald-50/60">
-                    <Image src="/favicon.png" alt="belink" width={40} height={40} className="object-contain" priority />
-                  </div>
-                  <p className="font-bold text-gray-900 text-base mt-1">My Shop</p>
-                  <p className="text-xs text-gray-400">Keyfiyyətli məhsullar, münasib qiymət ✨</p>
-                </div>
-
-                <div className="flex justify-center gap-5 mb-4">
-                  {socialLinks.map((s, i) => (
-                    <button
-                      key={i}
-                      className="flex flex-col items-center gap-1 text-[#1a7a4a] hover:scale-110 transition-transform"
-                    >
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center">
-                        {s.icon}
-                      </div>
-                      <span className="text-xs text-gray-500">{s.label}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <p className="text-xs font-semibold text-gray-700 mb-2">Məhsullar</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {products.map((p, i) => (
-                    <div key={i} className="bg-gray-50 rounded-xl p-2.5 flex flex-col gap-1.5">
-                      <div className="w-full h-16 rounded-lg bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center text-2xl">
-                        {p.emoji}
-                      </div>
-                      <p className="text-xs font-semibold text-gray-800 leading-tight">{p.name}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-[#1a7a4a]">{p.price}</span>
-                        <button className="w-6 h-6 rounded-full bg-[#1a7a4a] flex items-center justify-center">
-                          <ShoppingCart size={11} className="text-white" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="absolute -right-6 top-1/4 bg-white rounded-2xl shadow-xl border border-gray-100 p-4 w-48 z-20">
-                <p className="text-xs font-bold text-gray-700 mb-2">Səbət (2)</p>
-                <div className="flex flex-col gap-1.5 mb-3">
-                  {cartItems.map((item, i) => (
-                    <div key={i} className="flex justify-between text-xs text-gray-600">
-                      <span>{item.name}</span>
-                      <span className="text-[#1a7a4a] font-semibold">{item.price}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="flex justify-between text-xs font-bold text-gray-800 mb-2 pt-2 border-t border-gray-100">
-                  <span>Cəmi:</span>
-                  <span className="text-[#1a7a4a]">115 AZN</span>
-                </div>
-                <button className="w-full flex items-center justify-center gap-1.5 bg-[#1a7a4a] text-white text-xs font-semibold py-2 rounded-xl">
-                  <MessageCircle size={12} /> WhatsApp ilə sifariş et
-                </button>
-              </div>
-
-              <div className="absolute -bottom-4 -left-4 bg-white rounded-2xl shadow-lg border border-gray-100 px-4 py-2.5 flex items-center gap-2 z-20">
-                <Star size={14} className="fill-amber-400 text-amber-400" />
-                <span className="text-xs font-bold text-gray-800">4.9</span>
-                {/* 1200+ istifadəçi dəyəri müvəqqəti deaktiv edildi */}
-              </div>
-            </div>
-          </div>
+          <HeroTemplates />
         </div>
       </section>
 
       <ShopsSection shops={shops} />
 
       <TemplatesSection />
+
+      <PricingSection
+        onStart={() => (status === "authenticated" ? router.push("/dashboard/plans") : setAuthOpen(true))}
+      />
 
       <section id="niye-belink" className="py-20 px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-7xl mx-auto">

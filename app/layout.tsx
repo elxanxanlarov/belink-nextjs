@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/providers/AuthProvider";
 import SetUsernameModal from "@/components/modals/SetUsernameModal";
@@ -10,6 +10,20 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin", "latin-ext"],
   variable: "--font-jakarta",
   display: "swap",
+});
+
+// Peşəkar şablonların şriftləri: yalnız istifadə olunan səhifədə yüklənir.
+const playfair = Playfair_Display({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-serif-display",
+  display: "swap",
+  preload: false,
+});
+const mono = JetBrains_Mono({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-mono-pro",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -28,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="az"
-      className={`${jakarta.variable} font-sans h-full antialiased`}
+      className={`${jakarta.variable} ${playfair.variable} ${mono.variable} font-sans h-full antialiased`}
     >
       <body className={`${jakarta.className} min-h-full flex flex-col`} suppressHydrationWarning>
         <BrowserRedirect />

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import { DashboardProduct, Category } from "@/types";
 import { Input } from "@/components/ui/Input";
@@ -8,9 +9,12 @@ import { CategorySelect } from "@/components/ui/CategorySelect";
 import { MultiImageUpload, UploadedImage } from "@/components/ui/MultiImageUpload";
 import { CreateCategoryModal } from "@/components/modals/CreateCategoryModal";
 import { showToast } from "@/lib/swal";
+import { MAX_PRODUCT_IMAGES } from "@/data/shopPlans";
 
 export interface ProductFormProps {
   productToEdit?: DashboardProduct | null;
+  /** Paketə görə bir məhsulun şəkil sayı. */
+  maxImages?: number;
   onCancel: () => void;
   onSuccess: () => void;
 }
@@ -25,7 +29,7 @@ const toUploadedImages = (product: DashboardProduct): UploadedImage[] => {
   }));
 };
 
-export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, onCancel, onSuccess }) => {
+export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, maxImages = MAX_PRODUCT_IMAGES, onCancel, onSuccess }) => {
   const [title, setTitle] = useState(productToEdit?.title ?? "");
   const [price, setPrice] = useState(productToEdit ? productToEdit.price.toString() : "");
   const [description, setDescription] = useState(productToEdit?.description ?? "");
@@ -37,6 +41,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, onCance
   const [categoryKey, setCategoryKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [limitReached, setLimitReached] = useState(false);
 
   const handleCategoryCreated = (category: Category) => {
     setCategoryId(category.id);
@@ -53,6 +58,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, onCance
 
     setSubmitting(true);
     setError("");
+    setLimitReached(false);
 
     try {
       // 1. Yüklənməmiş şəkilləri yüklə
@@ -99,7 +105,10 @@ export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, onCance
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Əməliyyat uğursuz oldu.");
+      if (!res.ok) {
+        setLimitReached(data.code === "PLAN_LIMIT");
+        throw new Error(data.error || "Əməliyyat uğursuz oldu.");
+      }
 
       showToast(productToEdit ? "Məhsul yeniləndi" : "Məhsul əlavə edildi", "success");
       onSuccess();
@@ -121,11 +130,33 @@ export const ProductForm: React.FC<ProductFormProps> = ({ productToEdit, onCance
       {error && (
         <div className="p-3.5 rounded-2xl bg-red-50 border border-red-100 text-xs font-semibold text-red-600">
           {error}
+          {limitReached && (
+            <Link href="/dashboard/plans" className="block mt-1.5 font-bold text-[#1a7a4a] underline">
+              Paketlərə bax
+            </Link>
+          )}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <MultiImageUpload images={uploadedImages} onChange={setUploadedImages} onDelete={undefined} productId={undefined} />
+        <div className="flex flex-col gap-2">
+          {/* Paket kiçiləndə köhnə şəkillər silinmir; sadəcə yenisi əlavə olunmur. */}
+          <MultiImageUpload
+            images={uploadedImages}
+            onChange={setUploadedImages}
+            onDelete={undefined}
+            productId={undefined}
+            maxImages={Math.max(maxImages, productToEdit ? toUploadedImages(productToEdit).length : 0)}
+          />
+          {maxImages < MAX_PRODUCT_IMAGES && (
+            <p className="text-[11px] leading-relaxed text-gray-500">
+              Paketinizdə hər məhsula {maxImages === 1 ? "1 şəkil" : `${maxImages} şəkilə qədər`} yükləmək olar.{" "}
+              <Link href="/dashboard/plans" className="font-bold text-[#1a7a4a] underline">
+                Daha çox şəkil üçün paketi yüksəlt
+              </Link>
+            </p>
+          )}
+        </div>
 
         <Input
           label="Məhsulun Adı"

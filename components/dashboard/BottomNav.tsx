@@ -1,8 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
-import { Palette, Plus, User, ExternalLink, ShoppingBag } from "lucide-react";
+import { Package, Palette, Plus, User, ShoppingBag } from "lucide-react";
 import { DashboardTab } from "@/types";
 
 export interface BottomNavProps {
@@ -16,7 +15,6 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
   onTabChange,
   onOpenAddModal,
-  username,
 }) => {
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-100 flex md:hidden items-end justify-around px-2 pb-3 pt-1 safe-bottom shadow-lg select-none">
@@ -71,17 +69,18 @@ export const BottomNav: React.FC<BottomNavProps> = ({
         <span>Profilim</span>
       </button>
 
-      {/* 5. Mağazam (Yönləndirir /:username) */}
-      {username && (
-        <Link
-          href={`/${username}`}
-          target="_blank"
-          className="flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold text-gray-400 hover:text-[#1a7a4a] transition-all"
-        >
-          <ExternalLink size={21} strokeWidth={1.8} />
-          <span>Mağazam</span>
-        </Link>
-      )}
+      {/* 5. Paketim (Tab: plans); mağaza linki telefonda başlıqdadır */}
+      <button
+        onClick={() => onTabChange("plans")}
+        className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
+          activeTab === "plans"
+            ? "text-[#1a7a4a]"
+            : "text-gray-400 hover:text-gray-600"
+        }`}
+      >
+        <Package size={21} strokeWidth={activeTab === "plans" ? 2.5 : 1.8} />
+        <span>Paketim</span>
+      </button>
     </div>
   );
 };

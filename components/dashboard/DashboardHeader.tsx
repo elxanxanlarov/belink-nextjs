@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Plus, ExternalLink, ShoppingBag, User, LogOut, Palette } from "lucide-react";
+import { Plus, ExternalLink, ShoppingBag, User, LogOut, Palette, BarChart3, Package } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { DashboardTab, UserProfileData } from "@/types";
 import { AvatarImage } from "@/components/ui/AvatarImage";
@@ -14,6 +14,8 @@ export interface DashboardHeaderProps {
   onOpenAddModal: () => void;
   profile: UserProfileData | null;
   productCount: number;
+  /** Admin önbaxışı: çıxış düyməsi işləmir. */
+  readOnly?: boolean;
 }
 
 export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
@@ -22,8 +24,12 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onOpenAddModal,
   profile,
   productCount,
+  readOnly = false,
 }) => {
+  const showPlans = Boolean(profile);
+
   const handleLogout = async () => {
+    if (readOnly) return;
     const confirmed = await confirmLogout();
     if (confirmed) {
       signOut({ callbackUrl: "/" });
@@ -61,6 +67,30 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               <Palette size={14} />
               Dizayn
             </button>
+            <button
+              onClick={() => onTabChange("stats")}
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                activeTab === "stats"
+                  ? "bg-white text-gray-900 shadow-xs"
+                  : "text-gray-500 hover:text-gray-700"
+              }`}
+            >
+              <BarChart3 size={14} />
+              Statistika
+            </button>
+            {showPlans && (
+              <button
+                onClick={() => onTabChange("plans")}
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  activeTab === "plans"
+                    ? "bg-white text-gray-900 shadow-xs"
+                    : "text-gray-500 hover:text-gray-700"
+                }`}
+              >
+                <Package size={14} />
+                Paketim
+              </button>
+            )}
             <button
               onClick={() => onTabChange("profile")}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${

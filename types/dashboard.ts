@@ -1,4 +1,6 @@
-export type DashboardTab = "products" | "design" | "profile";
+import type { ResolvedPlan } from "@/lib/shopPlan";
+
+export type DashboardTab = "products" | "design" | "profile" | "plans" | "stats";
 
 export interface Category {
   id: string;
@@ -17,6 +19,7 @@ export interface DashboardProduct {
   userId: string;
   categoryId?: string | null;
   category?: Category | null;
+  featured?: boolean;
   createdAt: string | Date;
 }
 
@@ -42,9 +45,12 @@ export interface UserProfileData {
   twitter?: string | null;
   facebook?: string | null;
   youtube?: string | null;
-  isPremium?: boolean;
+  plan: ResolvedPlan;
+  /** İlk müştəri hədiyyəsini hələ aktiv edə bilər (/hediyye). */
+  giftAvailable?: boolean;
   shopTemplate?: string;
   shopPalette?: string | null;
   banners?: string[];
-  productCount?: number;
+  productCount: number;
+  categoryCount: number;
 }

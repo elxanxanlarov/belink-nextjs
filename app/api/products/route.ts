@@ -3,6 +3,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { sanitizePrice, sanitizeText } from "@/lib/sanitize";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { PRODUCT_ORDER, imageLimitError, planLimitError } from "@/lib/planGuard";
+import { logActivity } from "@/lib/activity";
 
 export async function GET() {
   try {
@@ -14,7 +16,7 @@ export async function GET() {
     const products = await prisma.product.findMany({
       where: { userId: session.user.id },
       include: { category: true },
-      orderBy: { createdAt: "desc" },
+      orderBy: PRODUCT_ORDER,
     });
 
     return NextResponse.json({ products });
@@ -36,6 +38,11 @@ export async function POST(req: Request) {
         { error: "Çox tez-tez sorğu göndərirsiniz. Lütfən 1 saniyə gözləyin." },
         { status: 429 }
       );
+    }
+
+    const limitError = await planLimitError(session.user.id, "products");
+    if (limitError) {
+      return NextResponse.json({ error: limitError, code: "PLAN_LIMIT" }, { status: 403 });
     }
 
     const body = await req.json();
@@ -60,6 +67,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Məhsul adı keçərsizdir." }, { status: 400 });
     }
 
+    const imageError = await imageLimitError(session.user.id, Math.max(cleanImages.length, 1));
+    if (imageError) {
+      return NextResponse.json({ error: imageError, code: "PLAN_LIMIT" }, { status: 403 });
+    }
+
     if (categoryId) {
       const cat = await prisma.category.findUnique({ where: { id: categoryId } });
       if (!cat || cat.userId !== session.user.id) {
@@ -80,6 +92,7 @@ export async function POST(req: Request) {
       include: { category: true },
     });
 
+    await logActivity("product_create", session.user.id, { productId: product.id, title: product.title });
     return NextResponse.json({ success: true, product });
   } catch {
     return NextResponse.json({ error: "Məhsul yaradılarkən xəta baş verdi." }, { status: 500 });

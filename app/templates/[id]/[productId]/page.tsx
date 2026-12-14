@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import StorefrontProductView from "@/components/shop/storefront/StorefrontProductView";
-import { PREMIUM_SHOP_TEMPLATES } from "@/data/shopTemplates";
+import { findViewableTemplate } from "@/lib/templateAccess";
 import { getShopDemo } from "@/data/shopDemos";
 
 interface TemplateProductPageProps {
@@ -11,8 +11,8 @@ interface TemplateProductPageProps {
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-function getDemoProduct(templateId: string, productId: string) {
-  const template = PREMIUM_SHOP_TEMPLATES.find((t) => t.id === templateId);
+async function getDemoProduct(templateId: string, productId: string) {
+  const template = await findViewableTemplate(templateId);
   const demo = template ? getShopDemo(template.id) : null;
   const product = demo?.products.find((p) => p.id === productId);
   return template && demo && product ? { template, demo, product } : null;
@@ -20,7 +20,7 @@ function getDemoProduct(templateId: string, productId: string) {
 
 export async function generateMetadata({ params }: TemplateProductPageProps): Promise<Metadata> {
   const { id, productId } = await params;
-  const found = getDemoProduct(id, productId);
+  const found = await getDemoProduct(id, productId);
   if (!found) return {};
 
   return {
@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: TemplateProductPageProps): Pr
 export default async function TemplateProductPage({ params, searchParams }: TemplateProductPageProps) {
   const { id, productId } = await params;
   const { palette } = await searchParams;
-  const found = getDemoProduct(id, productId);
+  const found = await getDemoProduct(id, productId);
   if (!found) {
     notFound();
   }

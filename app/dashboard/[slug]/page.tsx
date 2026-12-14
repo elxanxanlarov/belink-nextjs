@@ -6,12 +6,11 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Swal from "sweetalert2";
 import { DashboardProduct, DashboardTab, UserProfileData } from "@/types";
-import { DashboardHeader } from "@/components/dashboard/DashboardHeader";
-import { ProductList } from "@/components/dashboard/ProductList";
-import { ProfileView } from "@/components/dashboard/ProfileView";
-import { DesignView } from "@/components/dashboard/DesignView";
-import { BottomNav } from "@/components/dashboard/BottomNav";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { showToast } from "@/lib/swal";
+
+const TABS: DashboardTab[] = ["products", "design", "profile", "plans", "stats"];
+const toTab = (slug: string): DashboardTab | null => TABS.find((t) => t === slug) ?? null;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -22,16 +21,14 @@ export default function DashboardSlugPage({ params }: PageProps) {
   const { status } = useSession();
   const router = useRouter();
 
-  const initialTab: DashboardTab = slug === "profile" || slug === "design" ? slug : "products";
-  const [activeTab, setActiveTab] = useState<DashboardTab>(initialTab);
+  const [activeTab, setActiveTab] = useState<DashboardTab>(toTab(slug) ?? "products");
   const [products, setProducts] = useState<DashboardProduct[]>([]);
   const [profile, setProfile] = useState<UserProfileData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (slug === "profile" || slug === "products" || slug === "design") {
-      setActiveTab(slug);
-    }
+    const tab = toTab(slug);
+    if (tab) setActiveTab(tab);
   }, [slug]);
 
   const handleTabChange = (tab: DashboardTab) => {
@@ -129,9 +126,28 @@ export default function DashboardSlugPage({ params }: PageProps) {
       if (!res.ok) throw new Error("Silinmədi.");
 
       setProducts((prev) => prev.filter((p) => p.id !== productId));
+      setProfile((prev) => (prev ? { ...prev, productCount: Math.max(0, prev.productCount - 1) } : prev));
       showToast("Məhsul silindi", "success");
     } catch {
       showToast("Məhsul silinərkən xəta baş verdi", "error");
+    }
+  };
+
+  const handleToggleFeatured = async (product: DashboardProduct) => {
+    const featured = !product.featured;
+    // Dərhal göstər; xəta olsa geri qaytar.
+    setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, featured } : p)));
+    try {
+      const res = await fetch(`/api/products/${product.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ featured }),
+      });
+      if (!res.ok) throw new Error();
+      showToast(featured ? "Seçilmişlərə əlavə edildi" : "Seçilmişlərdən çıxarıldı", "success");
+    } catch {
+      setProducts((prev) => prev.map((p) => (p.id === product.id ? { ...p, featured: !featured } : p)));
+      showToast("Dəyişiklik saxlanmadı", "error");
     }
   };
 
@@ -144,44 +160,17 @@ export default function DashboardSlugPage({ params }: PageProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-24 md:pb-12">
-      <DashboardHeader
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        onOpenAddModal={handleOpenAdd}
-        profile={profile}
-        productCount={products.length}
-      />
-
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 pt-6 sm:pt-8">
-        {activeTab === "products" && (
-          <ProductList
-            products={products}
-            loading={loading}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-            onAdd={handleOpenAdd}
-          />
-        )}
-
-        {activeTab === "design" && (
-          <DesignView profile={profile} onProfileUpdated={handleProfileUpdated} />
-        )}
-
-        {activeTab === "profile" && (
-          <ProfileView
-            initialProfile={profile}
-            onProfileUpdated={handleProfileUpdated}
-          />
-        )}
-      </main>
-
-      <BottomNav
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        onOpenAddModal={handleOpenAdd}
-        username={profile?.username}
-      />
-    </div>
+    <DashboardShell
+      activeTab={activeTab}
+      onTabChange={handleTabChange}
+      profile={profile}
+      products={products}
+      loading={loading}
+      onAdd={handleOpenAdd}
+      onEdit={handleEdit}
+      onDelete={handleDelete}
+      onToggleFeatured={handleToggleFeatured}
+      onProfileUpdated={handleProfileUpdated}
+    />
   );
 }

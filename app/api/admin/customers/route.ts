@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyAdminToken } from "@/lib/adminAuth";
+import { resolvePlan } from "@/lib/shopPlan";
 
 export async function GET(req: NextRequest) {
   try {
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
         include: {
           _count: {
-            select: { products: true, etirafs: true },
+            select: { products: true, categories: true, etirafs: true },
           },
         },
       }),
@@ -37,10 +38,11 @@ export async function GET(req: NextRequest) {
       shopName: u.shopName,
       bio: u.bio,
       isFeatured: u.isFeatured ?? false,
-      isPremium: u.isPremium ?? false,
+      plan: resolvePlan(u),
       shopTemplate: u.shopTemplate,
       featuredOrder: u.featuredOrder ?? null,
       productCount: u._count.products,
+      categoryCount: u._count.categories,
       etirafCount: u._count.etirafs,
       createdAt: u.createdAt.toISOString(),
     }));

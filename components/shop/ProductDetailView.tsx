@@ -19,6 +19,7 @@ import { AvatarImage } from "@/components/ui/AvatarImage";
 import { useShopCart } from "@/lib/useShopCart";
 import { buildSingleOrderUrl } from "@/lib/shopOrder";
 import { showToast } from "@/lib/swal";
+import { track, trackOrder, useTrackView } from "@/lib/track";
 import type { ShopProduct, ShopSummary } from "@/types";
 import { cldImage } from "@/lib/cloudinaryUrl";
 
@@ -39,7 +40,8 @@ export default function ProductDetailView({
   shopHref,
   isDemo = false,
 }: ProductDetailViewProps) {
-  const { cart, totalItemsCount, addToCart, updateQuantity } = useShopCart(shop.username);
+  const { cart, totalItemsCount, addToCart, updateQuantity } = useShopCart(shop.username, shop.id);
+  useTrackView(shop.id, "product_view", product.id);
   const [activeIdx, setActiveIdx] = useState(0);
 
   const shopUrl = shopHref ?? `/${shop.username}`;
@@ -55,6 +57,8 @@ export default function ProductDetailView({
       showToast("Bu nümunə mağazadır, sifariş göndərilmir", "info");
       return;
     }
+    track(shop.id, "whatsapp_click", product.id);
+    trackOrder(shop.id, "product", [{ productId: product.id, quantity: 1 }]);
     window.open(buildSingleOrderUrl(product, shop.username, shop.whatsappPhone), "_blank");
   };
 

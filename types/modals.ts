@@ -5,6 +5,8 @@ export interface BaseModalProps {
 
 export interface AuthModalProps extends BaseModalProps {
   onOpenTerms?: () => void;
+  /** /qeydiyyat/numune: Google girişi əvəzinə çağırılır. */
+  onPreviewSignIn?: () => void;
 }
 
 export interface ModalSection {

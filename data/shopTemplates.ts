@@ -1,4 +1,6 @@
 import type { ShopPalette, ShopTemplate } from "@/types";
+import { BIO_TEMPLATES } from "@/data/bioThemes";
+import { PRO_TEMPLATES } from "@/data/proThemes";
 
 export const DEFAULT_SHOP_TEMPLATE_ID = "classic";
 export const MAX_SHOP_BANNERS = 5;
@@ -14,7 +16,7 @@ export const SHOP_TEMPLATES: ShopTemplate[] = [
   {
     id: "classic",
     name: "Klassik",
-    description: "Sadə və sürətli link səhifəsi. Bütün mağazalar üçün pulsuzdur.",
+    description: "Sadə və sürətli link səhifəsi. Bütün mağazalar üçün ödənişsizdir.",
     premium: false,
     layout: "classic",
     shape: {
@@ -38,6 +40,10 @@ export const SHOP_TEMPLATES: ShopTemplate[] = [
       },
     ],
   },
+  // Peşəkar link-in-bio şablonları (data/proThemes.ts): qalereyada ilk göstərilir.
+  ...PRO_TEMPLATES,
+  // Stikerli link-in-bio temaları (data/bioThemes.ts).
+  ...BIO_TEMPLATES,
   {
     id: "boutique",
     name: "Butik",
@@ -118,9 +124,123 @@ export const SHOP_TEMPLATES: ShopTemplate[] = [
       { id: "nane", name: "Nanə", bg: "#eff8f5", surface: "#ffffff", text: "#14302a", muted: "#5b756e", border: "#d5eae3", accent: "#0f7a63", accentText: "#ffffff" },
     ],
   },
+  {
+    id: "klassik-premium",
+    name: "Klassik Premium",
+    description: "Klassikin tanış quruluşu, üz qabığı, geniş profil kartı və sabit kateqoriya zolağı ilə. Hər növ mağaza üçün.",
+    premium: true,
+    status: "draft",
+    layout: "classicPlus",
+    shape: {
+      radius: "22px",
+      buttonRadius: "999px",
+      headingFont: SANS,
+      headingTransform: "none",
+      headingSpacing: "-0.02em",
+    },
+    palettes: [
+      { id: "belink", name: "Belink", bg: "#f7f9f8", surface: "#ffffff", text: "#111827", muted: "#5d6773", border: "#e3e9e6", accent: "#1a7a4a", accentText: "#ffffff" },
+      { id: "gece", name: "Gecə", bg: "#0f1412", surface: "#171e1b", text: "#eef4f1", muted: "#9aa9a2", border: "#29332f", accent: "#4ecb8d", accentText: "#06140d" },
+      { id: "indiqo", name: "İndiqo", bg: "#f6f7fc", surface: "#ffffff", text: "#161a33", muted: "#5f6580", border: "#e1e4f2", accent: "#3b3fb6", accentText: "#ffffff" },
+      { id: "bordo", name: "Bordo", bg: "#faf7f7", surface: "#ffffff", text: "#2a1418", muted: "#735d61", border: "#ecdfe1", accent: "#8b1f36", accentText: "#ffffff" },
+    ],
+  },
+  {
+    id: "menyu",
+    name: "Menyu",
+    description: "Bölmələrə ayrılmış yemək siyahısı və altda sabit sifariş zolağı. Kafe, restoran və şirniyyat evləri üçün.",
+    premium: true,
+    status: "draft",
+    layout: "menu",
+    shape: {
+      radius: "14px",
+      buttonRadius: "10px",
+      headingFont: SERIF,
+      headingTransform: "none",
+      headingSpacing: "-0.01em",
+    },
+    palettes: [
+      { id: "pomidor", name: "Pomidor", bg: "#ffffff", surface: "#f6f4f4", text: "#231a1a", muted: "#6f6363", border: "#e9e2e2", accent: "#b3261e", accentText: "#ffffff" },
+      { id: "reyhan", name: "Reyhan", bg: "#f8faf6", surface: "#ffffff", text: "#1b2419", muted: "#606d5b", border: "#dfe7da", accent: "#3a6b2a", accentText: "#ffffff" },
+      { id: "espresso", name: "Espresso", bg: "#17110e", surface: "#221a16", text: "#f3ebe5", muted: "#b0a197", border: "#382c26", accent: "#e0a15e", accentText: "#1c110a" },
+      { id: "ezgil", name: "Əzgil", bg: "#f7f7fa", surface: "#ffffff", text: "#1e1b2b", muted: "#676379", border: "#e3e1ec", accent: "#6a3d8f", accentText: "#ffffff" },
+    ],
+  },
+  {
+    id: "vitrin",
+    name: "Vitrin",
+    description: "Yan kateqoriya menyusu, rəflər və sürətli axtarış. 100-dən çox məhsulu olan mağazalar üçün.",
+    premium: true,
+    status: "draft",
+    layout: "market",
+    shape: {
+      radius: "12px",
+      buttonRadius: "10px",
+      headingFont: SANS,
+      headingTransform: "none",
+      headingSpacing: "-0.02em",
+    },
+    palettes: [
+      { id: "yasil", name: "Yaşıl", bg: "#f3f5f4", surface: "#ffffff", text: "#14201a", muted: "#5d6a63", border: "#dfe5e2", accent: "#12623c", accentText: "#ffffff" },
+      { id: "goy", name: "Göy", bg: "#f2f4f8", surface: "#ffffff", text: "#131c2e", muted: "#5a6579", border: "#dde3ed", accent: "#12459c", accentText: "#ffffff" },
+      { id: "qirmizi", name: "Qırmızı", bg: "#f6f4f4", surface: "#ffffff", text: "#241616", muted: "#6b5f5f", border: "#e8e0e0", accent: "#b01e2e", accentText: "#ffffff" },
+      { id: "qara", name: "Qara", bg: "#f4f4f5", surface: "#ffffff", text: "#18181b", muted: "#63636b", border: "#e2e2e5", accent: "#1f1f23", accentText: "#ffffff" },
+    ],
+  },
 ];
 
-export const PREMIUM_SHOP_TEMPLATES = SHOP_TEMPLATES.filter((t) => t.premium);
+/** Qaralama və ya bir mağazaya özəl şablon: hamıya açıq siyahılarda göstərilmir. */
+export function isRestrictedTemplate(template: ShopTemplate): boolean {
+  return template.status === "draft" || Boolean(template.exclusiveTo);
+}
+
+/**
+ * Sayta bənzəyən köhnə mağaza şablonları (Butik, Noir, Minimal, Mozaika və s.): artıq təklif olunmur.
+ * Onları seçmiş mağazalar üçün işləməyə davam edir, amma siyahılarda göstərilmir.
+ */
+export function isRetiredTemplate(template: ShopTemplate): boolean {
+  return template.premium && !template.bio && !template.pro && !template.exclusiveTo;
+}
+
+/** Hamıya açıq premium şablonlar (qalereya). */
+export const PREMIUM_SHOP_TEMPLATES = SHOP_TEMPLATES.filter(
+  (t) => t.premium && !isRestrictedTemplate(t) && !isRetiredTemplate(t)
+);
+
+export interface TemplateAccess {
+  userId: string;
+  hasPremium: boolean;
+  hasCustomDesign: boolean;
+}
+
+/** Mağaza bu şablonu öz səhifəsində işlədə bilər? */
+export function canUseTemplate(template: ShopTemplate, access: TemplateAccess): boolean {
+  if (!template.premium) return true;
+  if (template.status === "draft") return false;
+  if (template.exclusiveTo) return template.exclusiveTo === access.userId && access.hasCustomDesign;
+  return access.hasPremium;
+}
+
+/** Dizayn bölməsində mağaza sahibinə göstərilən şablonlar (kilidlilər daxil). */
+export function templatesForOwner(userId: string, currentTemplateId?: string | null): ShopTemplate[] {
+  return SHOP_TEMPLATES.filter(
+    (t) =>
+      t.status !== "draft" &&
+      (!t.exclusiveTo || t.exclusiveTo === userId) &&
+      // Köhnə şablon yalnız hazırda onu işlədən mağazaya göstərilir.
+      (!isRetiredTemplate(t) || t.id === currentTemplateId)
+  );
+}
+
+/** Məhdud şablonun önbaxışı: qaralamanı admin, xüsusi dizaynı admin və sahibi görür. */
+export function canPreviewTemplate(
+  template: ShopTemplate,
+  viewer: { isAdmin: boolean; viewerId?: string; shopUserId?: string }
+): boolean {
+  if (!isRestrictedTemplate(template) || viewer.isAdmin) return true;
+  if (template.status === "draft" || !viewer.viewerId) return false;
+  return template.exclusiveTo === viewer.viewerId && template.exclusiveTo === viewer.shopUserId;
+}
 
 export function getShopTemplate(id: string | null | undefined): ShopTemplate {
   return SHOP_TEMPLATES.find((t) => t.id === id) ?? SHOP_TEMPLATES[0];
@@ -139,8 +259,8 @@ export function isShopPaletteId(template: ShopTemplate, paletteId: unknown): pal
   return typeof paletteId === "string" && template.palettes.some((p) => p.id === paletteId);
 }
 
-/** Premium şablon yalnız premium mağazada tətbiq olunur; əks halda klassik göstərilir. */
-export function resolveShopTemplate(id: string | null | undefined, isPremium: boolean): ShopTemplate {
+/** Paketin icazə vermədiyi şablon əvəzinə klassik göstərilir (saxlanmış seçim dəyişmir). */
+export function resolveShopTemplate(id: string | null | undefined, access: TemplateAccess): ShopTemplate {
   const template = getShopTemplate(id);
-  return template.premium && !isPremium ? getShopTemplate(DEFAULT_SHOP_TEMPLATE_ID) : template;
+  return canUseTemplate(template, access) ? template : getShopTemplate(DEFAULT_SHOP_TEMPLATE_ID);
 }

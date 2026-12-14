@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { PLAN_USER_SELECT, resolvePlan } from "@/lib/shopPlan";
 import HomeView from "@/components/landing/HomeView";
 import type { FeaturedShop } from "@/types";
 
@@ -15,6 +16,7 @@ async function getFeaturedShops(): Promise<FeaturedShop[]> {
         name: true,
         image: true,
         bio: true,
+        ...PLAN_USER_SELECT,
         _count: { select: { products: true } },
       },
       orderBy: [{ featuredOrder: "asc" }, { createdAt: "desc" }],
@@ -30,7 +32,7 @@ async function getFeaturedShops(): Promise<FeaturedShop[]> {
               name: u.name,
               image: u.image,
               bio: u.bio,
-              productCount: u._count.products,
+              productCount: Math.min(u._count.products, resolvePlan(u).visibleLimit ?? Infinity),
             },
           ]
         : []

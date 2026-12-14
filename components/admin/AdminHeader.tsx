@@ -3,6 +3,7 @@
 import React from "react";
 import { Menu, RefreshCw } from "lucide-react";
 import { AdminHeaderProps } from "@/types";
+import { ADMIN_TAB_TITLES } from "@/data/adminData";
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({
   activeTab,
@@ -20,13 +21,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <Menu size={20} />
         </button>
         <h1 className="text-lg font-extrabold text-gray-900">
-          {activeTab === "customers"
-            ? "Müştərilərin İdarə Edilməsi"
-            : activeTab === "etiraf"
-              ? "Etiraf Linkləri"
-              : activeTab === "homeShops"
-              ? "Ana Səhifə Mağazaları"
-              : "Ümumi Statistika"}
+          {ADMIN_TAB_TITLES[activeTab]}
         </h1>
       </div>
 

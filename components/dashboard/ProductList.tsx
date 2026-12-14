@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
-import { Edit2, Trash2, ShoppingBag, Plus, Search, X } from "lucide-react";
+import { Edit2, Trash2, ShoppingBag, Plus, Search, X, EyeOff, Star } from "lucide-react";
 import { DashboardProduct } from "@/types";
 
 export interface ProductListProps {
@@ -10,7 +10,11 @@ export interface ProductListProps {
   loading: boolean;
   onEdit: (product: DashboardProduct) => void;
   onDelete: (productId: string) => void;
+  /** Ulduz düyməsi: məhsulu şablonun "Seçilmiş" sliderinə əlavə edir və ya çıxarır. */
+  onToggleFeatured?: (product: DashboardProduct) => void;
   onAdd: () => void;
+  /** İctimai mağazada görünən məhsul sayı; `null` — hamısı. */
+  visibleLimit: number | null;
 }
 
 export const ProductList: React.FC<ProductListProps> = ({
@@ -18,7 +22,9 @@ export const ProductList: React.FC<ProductListProps> = ({
   loading,
   onEdit,
   onDelete,
+  onToggleFeatured,
   onAdd,
+  visibleLimit,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
@@ -33,6 +39,12 @@ export const ProductList: React.FC<ProductListProps> = ({
     });
     return Array.from(map.values());
   }, [products]);
+
+  // Siyahı serverdən ən yenidən köhnəyə gəlir; limitdən sonrakılar alıcıya görünmür.
+  const hiddenIds = useMemo(
+    () => new Set(visibleLimit === null ? [] : products.slice(visibleLimit).map((p) => p.id)),
+    [products, visibleLimit]
+  );
 
   const filteredProducts = useMemo(() => {
     let result = products;
@@ -189,8 +201,15 @@ export const ProductList: React.FC<ProductListProps> = ({
                     alt={product.title}
                     fill
                     unoptimized
-                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    className={`object-cover group-hover:scale-105 transition-transform duration-300 ${
+                      hiddenIds.has(product.id) ? "opacity-45 grayscale" : ""
+                    }`}
                   />
+                  {hiddenIds.has(product.id) && (
+                    <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 bg-gray-900 text-white text-[11px] font-bold px-2.5 py-1 rounded-full">
+                      <EyeOff size={12} /> Gizli
+                    </span>
+                  )}
                   <span className="absolute top-2 right-2 sm:top-3 sm:right-3 max-w-[85%] truncate bg-white/90 text-[#1a7a4a] font-extrabold text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full shadow-sm">
                     {product.price} AZN
                   </span>
@@ -209,6 +228,19 @@ export const ProductList: React.FC<ProductListProps> = ({
               </div>
 
               <div className="flex items-center justify-end gap-1 sm:gap-2 mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-gray-50">
+                {onToggleFeatured && (
+                  <button
+                    onClick={() => onToggleFeatured(product)}
+                    aria-pressed={!!product.featured}
+                    aria-label={product.featured ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et"}
+                    className={`mr-auto p-2 rounded-xl transition-colors cursor-pointer ${
+                      product.featured ? "text-amber-500 bg-amber-50 hover:bg-amber-100" : "text-gray-400 hover:text-amber-500 hover:bg-amber-50"
+                    }`}
+                    title={product.featured ? "Seçilmişlərdən çıxar" : "Seçilmişlərə əlavə et (şablonun yuxarısındakı slider)"}
+                  >
+                    <Star size={16} fill={product.featured ? "currentColor" : "none"} />
+                  </button>
+                )}
                 <button
                   onClick={() => onEdit(product)}
                   className="p-2 rounded-xl text-gray-500 hover:text-[#1a7a4a] hover:bg-emerald-50 transition-colors cursor-pointer"

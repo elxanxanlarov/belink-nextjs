@@ -1,4 +1,4 @@
-import { Users, Layers, ShoppingBag, ShieldCheck, Store, Gift } from "lucide-react";
+import { Users, Layers, ShoppingBag, ShieldCheck, Store, Gift, Palette, Eye, Activity, CreditCard, Receipt, Ticket } from "lucide-react";
 import { AdminDashboardStats, AdminTabType } from "@/types";
 
 export interface NavItem {
@@ -14,6 +14,26 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
     icon: Users,
   },
   {
+    id: "payments",
+    label: "Ödənişlər",
+    icon: Receipt,
+  },
+  {
+    id: "cards",
+    label: "Ödəniş kartları",
+    icon: CreditCard,
+  },
+  {
+    id: "promo",
+    label: "Promo kodlar",
+    icon: Ticket,
+  },
+  {
+    id: "activity",
+    label: "Fəaliyyət",
+    icon: Activity,
+  },
+  {
     id: "etiraf",
     label: "Etiraf",
     icon: Gift,
@@ -24,11 +44,34 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
     icon: Store,
   },
   {
+    id: "templates",
+    label: "Şablonlar",
+    icon: Palette,
+  },
+  {
+    id: "preview",
+    label: "Müştəri görünüşü",
+    icon: Eye,
+  },
+  {
     id: "stats",
     label: "Statistika",
     icon: Layers,
   },
 ];
+
+export const ADMIN_TAB_TITLES: Record<AdminTabType, string> = {
+  customers: "Müştərilərin İdarə Edilməsi",
+  payments: "Paket Ödənişləri",
+  cards: "Ödəniş Kartları",
+  promo: "Promo Kodlar",
+  activity: "Fəaliyyət jurnalı",
+  etiraf: "Etiraf Linkləri",
+  homeShops: "Ana Səhifə Mağazaları",
+  templates: "Şablonlar",
+  preview: "Müştəri Görünüşü",
+  stats: "Ümumi Statistika",
+};
 
 export const DEFAULT_ADMIN_STATS: AdminDashboardStats = {
   totalCustomers: 0,
@@ -67,8 +110,14 @@ export const STAT_CARD_CONFIGS = [
 /** Hər bölmənin URL hissəsi: /admin-panel/{id}/{slug}. Müştərilər əsas ünvandır. */
 export const ADMIN_TAB_SLUGS: Record<AdminTabType, string> = {
   customers: "",
+  payments: "odenisler",
+  cards: "kartlar",
+  promo: "promo-kodlar",
+  activity: "fealiyyet",
   etiraf: "etiraf",
   homeShops: "magaza",
+  templates: "sablonlar",
+  preview: "musteri-gorunusu",
   stats: "statistika",
 };
 
