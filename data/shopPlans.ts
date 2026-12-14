@@ -29,7 +29,7 @@ export interface ShopPlan {
  * Limitlərin işə düşdüyü an (Bakı vaxtı ilə). `null` olanda heç bir limit tətbiq olunmur
  * və müştəriyə mesaj çıxmır. Buraxılış günü tarix yazılır, məs: "2026-12-10T00:00:00+04:00".
  */
-export const PLAN_LAUNCH_AT: string | null = "2026-12-15T00:00:00+04:00";
+export const PLAN_LAUNCH_AT: string | null = "2026-12-15T23:00:00+04:00";
 
 /** Xəbərdarlığı görən köhnə mağazaya verilən vaxt. */
 export const NOTICE_GRACE_DAYS = 7;
@@ -59,7 +59,7 @@ export function planLaunchNote(now: Date = new Date()): string | null {
   if (!PLAN_LAUNCH_AT) return null;
   const left = new Date(PLAN_LAUNCH_AT).getTime() - now.getTime();
   if (left <= 0 || left > 86_400_000) return null;
-  return "Qeyd: gün sonuna kimi mağazanız hal-hazırkı vəziyyətində qalacaq, sabahdan paketlər işə düşür. Hədiyyəni aktiv etsəniz, Standart paketiniz aktiv olacaq.";
+  return "Qeyd: mağazanız Bakı vaxtı ilə 15 dekabr saat 23:00-dək hal-hazırkı vəziyyətində qalacaq. Paketlər bundan sonra işə düşür. Hədiyyəni aktiv etsəniz, Standart paketiniz aktiv olacaq.";
 }
 
 /**
