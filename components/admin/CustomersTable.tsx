@@ -106,8 +106,7 @@ export const CustomersTable: React.FC<CustomersTableProps> = ({
           <Clock3 size={18} className="mt-0.5 shrink-0" />
           <p>
             <strong>Admin xatırlatması:</strong> Mövcud müştərilərin mağazaları Bakı vaxtı ilə{" "}
-            <strong>{PLAN_LAUNCH_LABEL}</strong> hazırkı vəziyyətdə qalacaq. Məhsullar silinmir; limitdən artıq olanlar
-            güzəşt müddəti bitəndən sonra ictimai mağazada gizlənə bilər.
+            <strong>{PLAN_LAUNCH_LABEL}</strong> hazırkı vəziyyətdə qalacaq.
           </p>
         </div>
       )}
