@@ -29,7 +29,7 @@ export interface ShopPlan {
  * Limitlərin işə düşdüyü an (Bakı vaxtı ilə). `null` olanda heç bir limit tətbiq olunmur
  * və müştəriyə mesaj çıxmır. Buraxılış günü tarix yazılır, məs: "2026-12-10T00:00:00+04:00".
  */
-export const PLAN_LAUNCH_AT: string | null = "2026-12-15T23:00:00+04:00";
+export const PLAN_LAUNCH_AT: string | null = "2026-12-16T00:00:00+04:00";
 
 /** Xəbərdarlığı görən köhnə mağazaya verilən vaxt. */
 export const NOTICE_GRACE_DAYS = 7;
